@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Surf and Tides</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Surf and Tides">
+<meta name="theme-color" content="#071521"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<style>
+:root{color-scheme:dark;--bg:#071521;--deep:#0d2130;--line:#ffffff1f;--ink:#fff;--dim:#b4c4cf;--hue:#4fe0d0;--rail:60px;--good:#4fe0d0;--ok:#ffd166;--bad:#ff8a80}
+*{box-sizing:border-box;min-width:0}html,body{margin:0;background:var(--bg)}
+body{color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:0 calc(var(--rail) + env(safe-area-inset-right)) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,p{margin:0}h2{font-size:20px;line-height:1.2;margin-bottom:12px}button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--hue);outline-offset:2px}.dim{color:var(--dim)}.small{font-size:14px}
+.Good{color:var(--good)}.OK{color:var(--ok)}.Skip{color:var(--bad)}.None{color:var(--dim)}
+#scene{position:relative;height:clamp(330px,48vh,460px);overflow:hidden;background:#10324a}#sea{position:absolute;inset:0;width:100%;height:100%}
+#over{position:absolute;inset:0;padding:calc(14px + env(safe-area-inset-top)) max(18px,calc((100% - 1040px)/2)) 0;background:linear-gradient(#04101bb0,#04101b55 45%,#04101b00 65%);text-shadow:0 1px 6px #0009}
+#top{display:flex;justify-content:space-between;align-items:center;gap:12px}#top h1{font-size:17px}#refresh{width:44px;height:44px;display:grid;place-items:center}
+#hero b{display:block;font-size:44px;line-height:1.05;letter-spacing:-.02em}#hero p{font-size:16px;margin-top:4px}
+main{max-width:1076px;margin:auto;padding:0 18px}@media(max-width:819px){main{padding:0 14px}#over{padding-left:14px;padding-right:8px}#hero b{font-size:36px}#hero p{font-size:15px}.stats b{font-size:20px}.rows [style*="width:112px"]{width:92px!important}}
+#days{display:flex;gap:8px;overflow-x:auto;padding:14px 0;scrollbar-width:none}#days button{flex:1 0 64px;height:60px;border-radius:14px;background:var(--deep);font-size:14px;line-height:1.3}#days b{display:block;font-size:17px}#days [aria-pressed=true]{background:var(--hue);color:#071521}#days [aria-pressed=true] *{color:#071521}
+#tide svg{display:block;width:100%;height:112px;overflow:visible}#tidehead{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px}#now{height:36px;padding:0 14px;border-radius:18px;background:var(--hue);color:#071521;font-weight:600}
+#slide{width:100%;height:44px;margin:0;background:none;-webkit-appearance:none;appearance:none}#slide::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:#ffffff2e}#slide::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-12px;border-radius:50%;background:#fff;border:8px solid var(--hue)}#slide::-moz-range-track{height:6px;border-radius:3px;background:#ffffff2e}#slide::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:8px solid var(--hue)}
+#note{margin-top:12px;padding:12px 14px;border-radius:12px;background:#5b2320}#note:empty{display:none}
+#body{display:grid;gap:0 44px}#body section{padding:22px 0;border-top:1px solid var(--line)}@media(min-width:820px){#body{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.wide{grid-column:1/-1}}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 12px}.stats b{display:block;font-size:22px;line-height:1.2}.stats span{font-size:14px;color:var(--dim)}
+.rows{display:grid}.rows>*{display:flex;gap:12px;align-items:center;justify-content:space-between;min-height:44px;padding:7px 0;width:100%;text-align:left}.rows>*+*{border-top:1px solid var(--line)}.rows b{text-align:right;font-weight:600}
+.meter{flex:1;height:8px;border-radius:4px;background:#ffffff24;overflow:hidden}.meter i{display:block;height:100%;border-radius:4px;background:currentColor}
+.hours{display:flex;align-items:end;gap:3px;height:96px}.hours button{flex:1;height:100%;display:flex;align-items:end}.hours i{display:block;width:100%;border-radius:4px 4px 0 0;background:currentColor;opacity:.75}.hours [aria-pressed=true] i{opacity:1;box-shadow:0 0 0 2px #fff}.axis{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);margin-top:6px}
+.rings{display:flex;justify-content:space-between;gap:4px}.rings button{flex:1;font-size:14px;padding:6px 0;border-radius:14px}.rings [aria-pressed=true]{background:var(--deep);font-weight:700;box-shadow:inset 0 0 0 2px var(--hue)}.rings svg{display:block;width:min(100%,62px);margin:0 auto 4px}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}.seg button,.btn{min-height:44px;padding:0 16px;border-radius:22px;background:var(--deep);font-weight:600}.seg [aria-pressed=true],.btn.go{background:var(--hue);color:#071521}
+.field{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.field label{flex:1 1 130px;font-size:14px;color:var(--dim)}.field input,.field select{display:block;width:100%;height:46px;margin-top:4px;padding:0 12px;border-radius:12px;border:1px solid #ffffff40;background:var(--deep);color:#fff;font-size:16px}
+.time{display:grid;grid-template-columns:84px 1fr;gap:4px 14px}.time dt{font-weight:700;color:var(--hue);padding:9px 0}.time dd{margin:0;padding:9px 0;border-bottom:1px solid var(--line)}
+.check{gap:12px!important;justify-content:flex-start!important;cursor:pointer}.check input{width:24px;height:24px;accent-color:var(--hue);flex:none}.check:has(:checked){color:var(--dim);text-decoration:line-through}
+.say{font-size:20px;font-weight:700;margin-top:14px}.warn{margin-top:12px;color:var(--ok)}footer{padding:22px 0;border-top:1px solid var(--line);font-size:14px;color:var(--dim)}
+nav{position:fixed;inset:0 0 0 auto;z-index:5;width:calc(var(--rail) + env(safe-area-inset-right));padding:env(safe-area-inset-top) calc(4px + env(safe-area-inset-right)) env(safe-area-inset-bottom) 4px;background:#0a1c2a;border-left:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;gap:clamp(2px,1.4vh,14px)}nav button{width:100%;height:62px;font-size:13px;color:var(--dim);border-radius:16px}nav [aria-pressed=true]{background:#ffffff14}@media(min-width:820px){:root{--rail:92px}nav{inset:0 auto 0 0;border:0;border-right:1px solid var(--line)}body{padding:0 0 0 var(--rail)}nav button{height:72px;font-size:14px}}@media(max-height:360px){nav button{height:44px}nav svg{height:20px!important}}
+nav svg{display:block;width:26px;height:26px;margin:0 auto 2px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}nav [aria-pressed=true]{color:var(--hue);font-weight:700}
+</style></head><body>
+<div id="scene"><canvas id="sea" role="img" aria-label="The water and sky at the time you picked"></canvas><div id="over"><div id="top"><h1>Beach Haven Crest, LBI</h1><button id="refresh" aria-label="Refresh"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg></button></div><div id="hero" aria-live="polite"></div></div></div>
+<main><p id="note" role="status"></p><div id="days"></div>
+<div id="tide"><div id="tidehead"><span id="tidesay"></span><button id="now">Now</button></div><svg id="curve" aria-hidden="true"></svg><input id="slide" type="range" min="0" max="1435" step="5" aria-label="Time of day"></div>
+<div id="body"></div><footer id="foot"></footer></main><nav id="nav"></nav>
+<script>
+{
+// Beach Haven Crest, Long Beach Island NJ: today's ocean tide (NOAA CO-OPS Atlantic City, the nearest ocean tide station) over today's bay tide (NOAA Beach Haven Crest, inside), tap Ocean or Bay to pick whose times show, and the swell now from NDBC buoy 44091 off Barnegat.
+// Ocean leads with the swell, Bay with the wind. Tap along the tide lines to see the swell, wind and both tide levels at that time: the buoy for the past, the Open-Meteo forecast ahead.
+const STATION = "8534720", BAY = "8534048", BUOY = "44091", BEACH = "Beach Haven", PLACE = "Beach Haven Crest";
+const TZ = "America/New_York";
+const TIDES = "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&application=SurfAndTides&datum=MLLW&time_zone=lst_ldt&units=english&interval=hilo&format=json&station=";
+const SPEC = "https://www.ndbc.noaa.gov/data/5day2/" + BUOY + "_5day.spec";
+const PAGE = "https://www.ndbc.noaa.gov/station_page.php?station=" + BUOY;
+// Wind now and by the hour at Beach Haven Crest (Open-Meteo, no key), in mph. Waves by the hour just off the beach (the model, in meters).
+const WIND = "https://api.open-meteo.com/v1/forecast?latitude=39.62&longitude=-74.21&current=wind_speed_10m,wind_direction_10m,wind_gusts_10m,temperature_2m&daily=sunrise,sunset&temperature_unit=fahrenheit&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,temperature_2m,pressure_msl,cloud_cover,precipitation&wind_speed_unit=mph&timeformat=unixtime&past_days=1&forecast_days=8";
+const MARINE = "https://marine-api.open-meteo.com/v1/marine?latitude=39.58&longitude=-74.14&hourly=wave_height,wind_wave_height,swell_wave_height,swell_wave_period,swell_wave_direction&timeformat=unixtime&past_days=1&forecast_days=8";
+// The newest water temperature at Atlantic City, the nearest NOAA station with a sensor.
+const WATER = "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=water_temperature&application=SurfAndTides&date=latest&time_zone=lst_ldt&units=english&format=json&station=" + STATION;
+const POINTS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+const NAMES = { ocean: "Ocean", bay: "Bay" };
+
+const DAY = 86400000, HOUR = 3600000;
+const dayAt = (year, month, day) => Date.UTC(year, month - 1, day) / DAY;
+const FORMATS = new Map(), formatOf = (locale, options) => { const key = locale + JSON.stringify(options); if (!FORMATS.has(key)) FORMATS.set(key, new Intl.DateTimeFormat(locale, options)); return FORMATS.get(key); };
+const dayOf = (when, zone) => {
+  if (typeof when === "string" && /^\d{4}-\d{2}-\d{2}([T ][\d:.]+)?$/.test(when)) return dayAt(+when.slice(0, 4), +when.slice(5, 7), +when.slice(8, 10));
+  if (typeof when === "number" && Math.abs(when) < 1e7) return when;
+  const date = new Date(typeof when === "number" && when >= 1e9 && when < 4e9 ? when * 1000 : when ?? NaN), p = {};
+  if (isNaN(date)) return NaN;
+  for (const { type, value } of formatOf("en-US", { timeZone: zone, year: "numeric", month: "numeric", day: "numeric" }).formatToParts(date)) p[type] = +value;
+  return dayAt(p.year, p.month, p.day);
+};
+const partsOf = day => { const d = new Date(day * DAY); return { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, n: d.getUTCDate(), weekday: d.getUTCDay() }; };
+const pad = n => String(n).padStart(2, "0");
+const ymd = day => { const p = partsOf(day); return p.year + pad(p.month) + pad(p.n); };
+// A wall time in the zone ("2026-11-30 14:05") as ms.
+const offsetAt = (t, zone) => { const p = {}; for (const { type, value } of formatOf("en-US", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" }).formatToParts(new Date(t))) p[type] = +value; return Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute) - Math.floor(t / 60000) * 60000; };
+const localMs = (y, mo, d, h = 0, mi = 0) => { const g = Date.UTC(y, mo - 1, d, h, mi); return g - offsetAt(g - offsetAt(g, TZ), TZ); };
+const midnightOf = day => { const p = partsOf(day); return localMs(p.year, p.month, p.n); };
+
+const accent = "Good", gray = "None";
+const M2FT = 3.28084;
+const metric = ctx => ctx.units.system !== "us";
+const unit = ctx => (metric(ctx) ? "m" : "ft");
+const ht = (ft, ctx, digits = 1) => (metric(ctx) ? ft * 0.3048 : ft).toFixed(digits);
+const timeIn = (ctx, o) => formatOf(ctx.locale, { hour: "numeric", hour12: ctx.units.hours === 12, timeZone: TZ, ...o });
+// period: what becomes of AM or PM. The default makes "a. m." shorter, to "am".
+const said = (format, ms, period = s => s.replace(/[.\s]/g, "")) => format.formatToParts(new Date(ms)).map(p => (p.type === "dayPeriod" ? period(p.value) : p.value)).join("").replace(/\s+/g, " ").trim();
+const clock = (ms, ctx, period) => said(timeIn(ctx, { minute: "2-digit" }), ms, period);
+// The shortest time, "5:55a", for the tight lines of the medium widget.
+const tiny = (ms, ctx) => clock(ms, ctx, s => s.replace(/[.\s]/g, "").slice(0, 1).toLowerCase()).replace(/\s(?=[a-z]$)/, "");
+const hourOf = (ms, ctx) => said(timeIn(ctx), ms);
+const per = (s, d) => (s != null ? Math.round(s) + "s" : "") + (d ? " " + d : "");
+const num = v => (v == null || v === "MM" || v === "N/A" || isNaN(+v) ? null : +v);
+const word = v => (v == null || v === "MM" || v === "N/A" ? null : v);
+const placeOf = ctx => (ctx.state.place === "bay" ? "bay" : "ocean");
+const tidesOf = (d, k) => (d ? (k === "bay" ? d.bay ?? [] : d.tides ?? []) : []);
+const turn = p => (p.k > 0 ? "High " : "Low ");
+// The ocean tide at tm, and the low and high around it (for the Lock Screen gauge and bar).
+const tideNow = (d, tm) => { const all = d?.tides ?? [], i = all.findIndex(p => p.t >= tm); if (i < 1) return null; const a = all[i - 1], b = all[i], e = s => a.h + (b.h - a.h) * (1 - Math.cos(Math.PI * s)) / 2, s = (tm - a.t) / (b.t - a.t);
+  const hs = all.filter(p => Math.abs(p.t - tm) <= 13 * HOUR).map(p => p.h), lo = Math.min(...hs), hi = Math.max(...hs); return hi > lo ? { h: Math.min(hi, Math.max(lo, e(s))), up: e(Math.min(1, s + 0.02)) > e(s), lo, hi } : null; };
+// Bay wind waves in feet. No buoy or model covers the bay, so this is an estimate from the wind (mph): the shallow-water fetch formula (CERC).
+// FETCH is the rough open water in km that the wind crosses to the island's bay side, by where it blows from (N to NW). DEEP is the depth in m.
+// Gusts add a third of what they blow above the steady wind. Flat means a steady wind under 4 mph, or waves under 0.15 ft.
+const FETCH = [6, 5, 1.5, 1.5, 4, 9, 6, 7], DEEP = 1.5, FLAT = 0.15;
+const chop = w => { if (!w || w.s == null) return null; if (w.s < 4) return 0; const U = (w.s + Math.max(0, (w.g ?? w.s) - w.s) / 3) * 0.44704;
+  const F = (w.dir == null ? 5 : FETCH[Math.round(w.dir / 45) % 8]) * 1000, a = Math.tanh(0.53 * (9.81 * DEEP / (U * U)) ** 0.75);
+  return 0.283 * U * U / 9.81 * a * Math.tanh(0.0125 * (9.81 * F / (U * U)) ** 0.42 / a) * M2FT; };
+const waveStr = (ft, ctx) => (ft == null ? "–" : ft < FLAT ? "Flat" : ht(ft, ctx) + " " + unit(ctx));
+const chopTrend = (ctx, tm) => { const a = chop(windAt(ctx, tm + 30 * 60000)), b = chop(windAt(ctx, tm - 30 * 60000)); if (a == null || b == null || (a < FLAT && b < FLAT)) return ""; const x = +ht(a, ctx), y = +ht(b, ctx); return x > y ? "↑" : x < y ? "↓" : ""; };
+// Hourly series from Open-Meteo, as { t0, v }: a value for each hour from t0, read between the hours.
+const toMs = x => (typeof x === "number" ? (x < 1e11 ? x * 1000 : x) : Date.parse(x + "Z"));
+const series = (times, values) => (times?.length && values ? { t0: toMs(times[0]), v: values.map(x => (x == null || isNaN(+x) ? null : Math.round(+x * 100) / 100)) } : null);
+const at = (s, tm) => { if (!s) return null; const x = (tm - s.t0) / HOUR, i = Math.floor(x); if (x < 0 || i >= s.v.length) return null; const a = s.v[i], b = s.v[i + 1]; return a == null ? null : b == null ? a : a + (b - a) * (x - i); };
+const near = (s, tm) => (s ? s.v[Math.round((tm - s.t0) / HOUR)] ?? null : null);
+const dirWord = deg => (deg == null ? null : POINTS[Math.round(deg / 45) % 8]);
+// What every size needs: the reading of now (6 hours old at most) and the next 2 turns of the tide where the person looks.
+const facts = ctx => { const d = ctx.state.d, k = placeOf(ctx); return { d, k, wave: swellAt(ctx, ctx.now), next: tidesOf(d, k).filter(p => p.k && p.t > ctx.now).slice(0, 2) }; };
+// The swell as the buoy gave it in the last hour (3 readings, 30 min apart, newest first), at 0.1 ft or 0.1 m.
+const shown = (ft, ctx) => +ht(ft, ctx);
+// The height of the whole wave (swell and wind waves together); the swell alone if a reading lacks it.
+const tot = p => p.h ?? p.sh;
+const recent = ctx => { const d = ctx.state.d, r = d ? d.reads.filter(p => p.t <= ctx.now && ctx.now - p.t < 3 * HOUR) : []; return r.filter(p => r[0].t - p.t <= 65 * 60000); };
+const span2 = (v, ctx) => { if (!v.length) return null; const lo = Math.min(...v), hi = Math.max(...v); return lo === hi ? lo.toFixed(1) : lo.toFixed(1) + "–" + hi.toFixed(1); };
+// "1.6–2.0", or just "1.6" when the last hour agrees. It moves with every new reading.
+const rangeOf = ctx => span2(recent(ctx).map(p => shown(tot(p), ctx)), ctx);
+// An arrow when the newest reading is above or below the one before it.
+const trendOf = ctx => { const r = recent(ctx); if (r.length < 2) return ""; const a = shown(tot(r[0]), ctx), b = shown(tot(r[1]), ctx); return a > b ? "↑" : a < b ? "↓" : ""; };
+// The swell at time tm, with the fields of a buoy reading: the buoy's own reading within 40 min, else the forecast moved to meet the newest reading.
+const swellAt = (ctx, tm) => { const d = ctx.state.d; if (!d) return null; let r = null;
+  for (const p of d.reads) if (p.t <= ctx.now && (!r || Math.abs(p.t - tm) < Math.abs(r.t - tm))) r = p;
+  if (r && Math.abs(r.t - tm) <= 40 * 60000) return r;
+  const fc = d.fc, m = fc ? at(fc.sh, tm) : null; if (m == null) return null;
+  const n = d.reads.find(p => p.t <= ctx.now && ctx.now - p.t < 6 * HOUR), m0 = n ? at(fc.sh, n.t) : null;
+  const all = at(fc.h, tm), all0 = n && n.h != null ? at(fc.h, n.t) : null;
+  return { t: tm, sh: Math.max(0, m + (n && m0 != null ? n.sh - m0 : 0)), sp: at(fc.sp, tm), sd: dirWord(near(fc.sd, tm)), wh: at(fc.wh, tm), wp: null, wd: null, h: all == null ? null : Math.max(0, all + (all0 != null ? n.h - all0 : 0)), ap: null }; };
+const rangeAt = (ctx, tm) => span2([-30, 0, 30].map(m => swellAt(ctx, tm + m * 60000)).filter(Boolean).map(p => shown(tot(p), ctx)), ctx);
+const trendAt = (ctx, tm) => { const a = swellAt(ctx, tm + 45 * 60000), b = swellAt(ctx, tm - 45 * 60000); if (!a || !b) return ""; const x = shown(tot(a), ctx), y = shown(tot(b), ctx); return x > y ? "↑" : x < y ? "↓" : ""; };
+// The wind at time tm: the reading of now when it is fresh, else the hourly forecast.
+const km = ctx => ctx.units.system === "metric", spd = (x, ctx) => Math.round(km(ctx) ? x * 1.609 : x), wunit = ctx => (km(ctx) ? "km/h" : "mph");
+const windAt = (ctx, tm) => { const d = ctx.state.d, w = d?.wind, f = d?.fw; if (!d) return null; const now = Math.abs(tm - ctx.now) < 20 * 60000;
+  if (w && w.s != null && now && ctx.now - w.t < 45 * 60000) return w;
+  const s = f ? at(f.s, tm) : null; if (s != null) return { s, g: at(f.g, tm), dir: near(f.d, tm) };
+  return w && w.s != null && now && ctx.now - w.t <= 3 * HOUR ? w : null; };
+// "SW 12–20 mph": speed to gusts.
+const windStr = (w, ctx, short) => { if (!w || w.s == null) return null; const s = spd(w.s, ctx), g = w.g != null ? spd(w.g, ctx) : null;
+  return (w.dir != null ? dirWord(w.dir) + " " : "") + s + (g != null && g > s ? "–" + g : "") + (short && km(ctx) ? "" : " " + wunit(ctx)); };
+const windTrend = (ctx, tm) => { const a = windAt(ctx, tm + 30 * 60000), b = windAt(ctx, tm - 30 * 60000); if (!a || !b) return ""; const x = spd(a.s, ctx), y = spd(b.s, ctx); return x > y ? "↑" : x < y ? "↓" : ""; };
+const parseTides =(tj, today) => (tj.predictions ?? []).map(p => { const [y, mo, d, h, mi] = p.t.match(/\d+/g).map(Number); return { t: localMs(y, mo, d, h, mi), h: +p.v, k: p.type === "H" ? 1 : p.type === "L" ? -1 : 0 }; })
+  .filter(p => !isNaN(p.t) && !isNaN(p.h) && Math.abs(dayOf(p.t, TZ) - today) <= 1).sort((a, b) => a.t - b.t).slice(0, 16);
+
+// Good to go? Boating on the bay (a small boat) goes by wind and chop; boarding at the beach by wave height and wind. "Dark" outside daylight.
+const sunOf = (d, tm) => (d?.sun ?? []).find(x => dayOf(x[0], TZ) === dayOf(tm, TZ));
+// A score out of 10 for the water itself, with a word. Bay: flat is 10, chop and wind take points off. Beach: clean 2 to 4.5 ft waves are 10, flat or blown out is low.
+const score = (ctx, kind, tm) => { const w = windAt(ctx, tm); if (!w || w.s == null) return null; const g = w.g ?? w.s, in10 = n => Math.max(1, Math.min(10, Math.round(n)));
+  // Set for a light 14 ft aluminum boat (Grumman, 9.9 hp): it feels chop early.
+  if (kind === "bay") { const c = chop(w); let n = in10(10 - Math.max(0, c - FLAT) * 8 - Math.max(0, w.s - 5) * 0.4 - Math.max(0, g - 12) * 0.15);
+    n = w.s >= 15 || g >= 20 || c >= 1 ? Math.min(n, 2) : w.s >= 10 || g >= 15 || c >= 0.5 ? Math.min(n, 6) : n;
+    return { n, word: n <= 2 ? "Stay in" : c < FLAT ? "Flat" : w.s >= 10 || c >= 0.5 ? "Choppy" : "Light chop" }; }
+  const p = swellAt(ctx, tm), h = p ? tot(p) : null; if (h == null) return null;
+  const to = dirWord(w.dir), on = ["NE", "E", "SE", "S"].includes(to), off = ["W", "NW", "SW"].includes(to);
+  const base = h < 0.5 ? 1 : h < 1 ? 2 : h < 1.5 ? 4 : h < 2 ? 7 : h <= 4.5 ? 10 : h <= 6 ? 7 : 2;
+  let n = in10(base - (on ? Math.max(0, w.s - 6) * 0.4 : off ? Math.max(0, w.s - 14) * 0.35 : Math.max(0, w.s - 8) * 0.35));
+  if (w.s >= 20) n = Math.min(n, 3);
+  return { n, word: h < 0.5 ? "Flat" : h < 1 ? "Tiny" : h > 6 ? "Too big" : on && w.s >= 12 ? "Choppy" : w.s >= 20 ? "Windy" : n >= 8 ? "Good waves" : h < 1.5 ? "Small" : "Fair" }; };
+const rate = (ctx, kind, tm) => { const x = sunOf(ctx.state.d, tm);
+  if (x && (tm < x[0] - HOUR / 2 || tm > x[1] + HOUR / 4)) return "Dark";
+  const r = score(ctx, kind, tm); return !r ? null : r.word === "Flat" && kind === "ocean" || r.word === "Tiny" ? "Small" : r.n >= 8 ? "Good" : r.n >= 4 ? "OK" : "Skip"; };
+const outOf = r => (r ? r.n + "/10 · " + r.word : null);
+const toneOf = r => tone(!r ? null : r.n >= 8 ? "Good" : r.n >= 4 ? "OK" : "Skip");
+const tone = v => (v === "Good" ? accent : v === "OK" ? "#FFD166" : v === "Skip" ? "#FF8A80" : gray);
+// The best score in the daylight of 1 day.
+const dayBest = (ctx, kind, [rise, set]) => { let top = null; for (let tm = Math.ceil(rise / HOUR) * HOUR; tm <= set; tm += HOUR) { const r = score(ctx, kind, tm); if (r && (!top || r.n > top.n)) top = r; } return top; };
+// The first run of the best daylight hours, today from now, else tomorrow.
+const best = (ctx, kind) => { const d = ctx.state.d; for (const [rise, set] of d?.sun ?? []) { if (set <= ctx.now + HOUR) continue;
+    const hs = []; for (let tm = Math.ceil(Math.max(rise, ctx.now) / HOUR) * HOUR; tm <= set; tm += HOUR) hs.push([tm, { Good: 2, OK: 1 }[rate(ctx, kind, tm)] ?? 0]);
+    if (!hs.length) continue; const top = Math.max(...hs.map(h => h[1])), day = dayOf(rise, TZ) === dayOf(ctx.now, TZ) ? "Today" : formatOf(ctx.locale, { weekday: "short", timeZone: TZ }).format(new Date(rise));
+    if (!top) return day + ": skip it"; let i = hs.findIndex(h => h[1] === top), j = i; while (hs[j + 1]?.[1] === top) j++;
+    return day + " " + hourOf(hs[i][0], ctx) + (j > i ? "–" + hourOf(hs[j][0], ctx) : "") + (top === 1 ? " (OK)" : ""); }
+  return "–"; };
+const deg = (f, ctx) => (f == null ? "–" : Math.round(ctx.units.temperature === "celsius" ? (f - 32) / 1.8 : f) + (ctx.units.temperature === "celsius" ? "°C" : "°F"));
+// What to wear and carry, by the water temperature (°F).
+const gear = (kind, f) => { const suit = f == null ? "wetsuit" : f < 50 ? "5/4 hooded suit, boots, gloves" : f < 60 ? "4/3 wetsuit, boots" : f < 68 ? "3/2 wetsuit" : "rash guard";
+  return kind === "bay" ? "Life jacket, whistle, dry bag" : suit[0].toUpperCase() + suit.slice(1); };
+
+// Fishing: a score out of 10, from the boat in the bay or from the beach (surf). Moving tide, dawn or dusk, light wind, clouds and falling pressure help; hard wind and rain hurt. In the surf some waves help and big ones hurt. A rule of thumb, not a report of catches.
+const fishScore = (ctx, tm, surf) => { const d = ctx.state.d, w = windAt(ctx, tm), turns = (surf ? d?.oturns ?? d?.tides : d?.turns ?? d?.bay) ?? []; if (!w || w.s == null || !turns.length) return null;
+  const off = Math.min(...turns.map(p => Math.abs(p.t - tm))) / HOUR, sun = sunOf(d, tm), f = d.fw ?? {}, g = w.g ?? w.s, sea = surf ? swellAt(ctx, tm) : null, h = sea ? tot(sea) : null;
+  const p0 = at(f.p, tm - 3 * HOUR), p1 = at(f.p, tm), fall = p0 != null && p1 != null ? p0 - p1 : 0;
+  let n = 3 + (off >= 1.5 ? 3 : off >= 0.75 ? 2 : 0) + (sun && Math.min(Math.abs(tm - sun[0]), Math.abs(tm - sun[1])) <= 1.5 * HOUR ? 2 : 0)
+    + (surf ? (w.s < 15 ? 0 : w.s >= 20 || g >= 28 ? -3 : -1) : w.s < 10 ? 1 : w.s >= 15 || g >= 20 ? -3 : 0) + (h == null ? 0 : h >= 1 && h <= 4 ? 1 : h > 5 ? -3 : 0)
+    + (fall >= 1 ? 1 : fall <= -2 ? -1 : 0) + ((at(f.c, tm) ?? 0) >= 60 ? 1 : 0) - ((at(f.r, tm) ?? 0) >= 1 ? 2 : 0);
+  const no = surf ? (h ?? 0) > 6 || w.s >= 25 || g >= 35 : (score(ctx, "bay", tm)?.n ?? 0) <= 2;   // too rough to go
+  n = Math.max(1, Math.min(no ? 2 : 10, n));
+  return { n, no, word: no ? "Too rough" : n >= 8 ? "Great" : n >= 6 ? "Good" : n >= 4 ? "Fair" : "Slow" }; };
+// The sky of 1 hour as an icon with its name.
+const skyOf = (ctx, tm) => { const f = ctx.state.d?.fw ?? {}, c = at(f.c, tm), r = near(f.r, tm), tp = at(f.t, tm), sun = sunOf(ctx.state.d, tm), night = sun && (tm < sun[0] || tm > sun[1]);
+  return r != null && r >= 0.1 ? (tp != null && tp <= 33 ? ["cloud-snow", "Snow"] : ["cloud-rain", "Rain"]) : c == null ? null : c >= 70 ? ["cloud", "Cloudy"] : c >= 30 ? (night ? ["cloud-moon", "Some clouds"] : ["cloud-sun", "Some clouds"]) : night ? ["moon", "Clear"] : ["sun", "Sunny"]; };
+// The score of 1 spot: the boat in the bay, the beach (surf) or crabbing from the boat.
+const spotScore = (ctx, tm, spot) => { if (spot !== "crab") return fishScore(ctx, tm, spot === "surf"); const r = act(ctx, "crab", tm); return r && { ...r, no: r.n <= 2 }; };
+// The best run of hours of 1 day, day or night. Hours too rough to go do not count.
+const fishBest = (ctx, rise, spot) => { const hs = [], from = midnightOf(dayOf(rise, TZ)); for (let tm = Math.ceil(Math.max(from, ctx.now) / HOUR) * HOUR; dayOf(tm, TZ) === dayOf(rise, TZ); tm += HOUR) { const r = spotScore(ctx, tm, spot); if (r) hs.push([tm, r.n, r.no, r.word]); }
+  if (!hs.length) return null; const ok = hs.filter(h => !h[2]); if (!ok.length) return { day: rise, n: 1, no: true, when: spot === "crab" ? (hs.find(h => h[3] !== "Dark") ?? hs[0])[3] : "Too rough" };
+  const top = Math.max(...ok.map(h => h[1])); let i = ok.findIndex(h => h[1] === top), j = i; while (ok[j + 1]?.[1] === top && ok[j + 1][0] - ok[j][0] === HOUR) j++;
+  return { day: rise, n: top, when: hourOf(ok[i][0], ctx) + (j > i ? "–" + hourOf(ok[j][0], ctx) : "") }; };
+// New Jersey's 2026 saltwater rules (eregulations.com/newjersey), by month * 100 + day; b: from the boat in the bay, s: from the beach. Striped bass stay open all year in the ocean within 3 miles.
+const FISH = [["Striped bass", "28–31 in · keep 1", 301, 1231, "b"], ["Striped bass", "28–31 in · keep 1", 101, 1231, "s"], ["Tautog", "15 in · keep 5", 1116, 1231, "bs"], ["Bluefish", "any size · keep 5", 101, 1231, "bs"], ["Winter flounder", "12 in · keep 2", 301, 1231, "b"]];
+
+// What the 14 ft Grumman can do on the bay, each with its own score out of 10. Rules of thumb. Too rough or dark caps them all.
+const ACTS = { cruise: "Cruise", fish: "Fishing", speed: "Speed", crab: "Crabbing", swim: "Swim" }, SHORT = { ...ACTS, fish: "Fish", crab: "Crab" };
+const act = (ctx, key, tm) => { const r = score(ctx, "bay", tm), w = windAt(ctx, tm), d = ctx.state.d, sun = sunOf(d, tm), f = d?.water, c = chop(w) ?? 0; if (!r) return null;
+  const to = n => Math.max(1, Math.min(10, Math.round(n))), dark = sun && (tm < sun[0] || tm > sun[1]);
+  if (r.n <= 2) return { n: r.n, word: "Too rough" };
+  if ((key === "crab" && f < 50 || key === "swim" && f < 60) && f != null) return { n: 1, word: "Too cold" };
+  if (dark) return { n: 2, word: "Dark" };
+  if (key === "cruise") return r;
+  if (key === "fish") return fishScore(ctx, tm);
+  if (key === "speed") { const n = to(10 - Math.max(0, c - FLAT) * 14 - Math.max(0, w.s - 6) * 0.4); return { n, word: n >= 8 ? "Smooth" : n >= 5 ? "Bumpy" : "Slow down" }; }
+  if (f == null) return null;
+  if (key === "crab") { const n = f < 50 ? 1 : to((f < 60 ? 3 : f < 70 ? 7 : 9) - Math.max(0, w.s - 8) * 0.4); return { n, word: f < 50 ? "Too cold" : n >= 8 ? "Great" : n >= 6 ? "Good" : "Slow" }; }
+  const air = at(d.fw?.t, tm) ?? 70, n = f < 60 ? 1 : to((f < 68 ? 4 : f < 74 ? 7 : 10) - (air < 72 ? 2 : 0) - c * 4); return { n, word: f < 60 ? "Too cold" : n >= 8 ? "Great" : n >= 5 ? "Good" : "Chilly" }; };
+
+const $ = id => document.getElementById(id), MIN = 60000, KEY = "surf-and-tides-";
+const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+const keep = (k, v) => { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch {} };
+const read = (k, or) => { try { return JSON.parse(localStorage.getItem(KEY + k)) ?? or; } catch { return or; } };
+const st = { tab: read("tab", "bay"), day: 0, mins: null, act: "cruise", spot: "boat", plan: "fish", failed: [], busy: false };
+const ctx = { locale: "en-US", units: { system: "us", hours: 12, temperature: "fahrenheit" }, state: { d: read("data", null) }, now: Date.now() };
+const HUES = { ocean: "#4FE0D0", bay: "#FFD166", boat: "#8DB8FF", fish: "#FFA45C", plan: "#9BE37A" };
+const ICONS = { ocean: ["Ocean", "M2 9c3-4 6-4 8 0s5 4 8 0 3-2 4-2M2 16c3-4 6-4 8 0s5 4 8 0 3-2 4-2"], bay: ["Bay", "M12 3v13M12 4c5 3 7 7 7 11h-7M10 7c-3 3-5 5-5 8h5M3 18h18l-3 3H6z"], boat: ["Boat", "M2 12h20l-4 7H6zM5 12V7h5v5M5 9H2v5"], fish: ["Fish", "M3 12c4-6 11-6 15 0-4 6-11 6-15 0zM18 12l4-4v8zM7.500 11.500h.01"], plan: ["Plan", "M5 5h14v16H5zM9 3h6v4H9zM8.500 13l2.500 2.500 4.500-5"] };
+
+// NOAA's own tide predictions, saved 2026-12-23, so the tides show even with no internet. [ocean, bay], as YYMMDDhhmm:hundredths of a foot.
+const SAVED = ["2612220517:497 2612221156:-38 2612221747:351 2612222342:-59 2612230612:523 2612231251:-63 2612231844:363 2612240036:-74 2612240707:537 2612241342:-78 2612241940:373 2612250130:-79 2612250759:537 2612251433:-83 2612252033:379 2612260223:-73 2612260851:521 2612261524:-77 2612262128:381 2612270319:-55 2612270945:492 2612271618:-65 2612272225:381 2612280419:-30 2612281040:454 2612281711:-49 2612282322:380 2612290521:-6 2612291135:412 2612291804:-32 2612300019:379 2612300624:17 2612301230:370 2612301855:-14 2612310117:378 2612310728:34 2612311328:333 2612311944:1 2701010213:383 2701010832:42 2701011427:306 2701012038:13 2701020311:388 2701020934:42 2701021527:290 2701022130:20 2701030402:396 2701031030:36 2701031620:284 2701032218:20 2701040449:406 2701041121:25 2701041708:285 2701042304:15 2701050534:416 2701051207:13 2701051755:290 2701052347:9 2701060616:425 2701061249:1 2701061839:297 2701070029:2 2701070657:432 2701071327:-8 2701071919:304 2701080107:-2 2701080735:433 2701081402:-13 2701081957:309 2701090144:-1 2701090810:428 2701091435:-13 2701092033:312 2701100219:5 2701100844:416 2701101508:-10 2701102109:314 2701110255:14 2701110918:400 2701111541:-5 2701112145:317 2701120334:25 2701120953:380 2701121617:-1 2701122223:324", "2612220220:-11 2612220752:213 2612221522:-14 2612222026:168 2612230315:-17 2612230846:223 2612231617:-23 2612232119:175 2612240412:-22 2612240938:227 2612241710:-29 2612242213:180 2612250508:-24 2612251031:225 2612251801:-32 2612252308:181 2612260602:-22 2612261125:218 2612261850:-31 2612270005:181 2612270654:-17 2612271221:207 2612271939:-26 2612280104:180 2612280748:-9 2612281318:194 2612282029:-19 2612290201:179 2612290845:2 2612291414:180 2612292123:-10 2612300256:177 2612300949:10 2612301507:166 2612302219:-2 2612310348:176 2612311055:15 2612311600:154 2612312312:3 2701010436:174 2701011155:15 2701011651:144 2701020006:7 2701020530:172 2701021252:14 2701021749:138 2701030056:9 2701030625:173 2701031344:10 2701031848:136 2701040143:9 2701040717:176 2701041431:6 2701041941:139 2701050228:8 2701050803:180 2701051516:2 2701052028:143 2701060312:7 2701060846:183 2701061600:-2 2701062110:146 2701070356:6 2701070925:184 2701071642:-5 2701072150:149 2701080439:4 2701081003:184 2701081721:-7 2701082229:150 2701090520:5 2701091039:181 2701091758:-8 2701092306:149 2701100558:6 2701101113:176 2701101832:-7 2701102343:148 2701110634:8 2701111148:170 2701111904:-5 2701120020:148 2701120708:11 2701121224:163 2701121935:-3"].map(s => s.split(" ").map(x => { const n = i => +x.slice(i, i + 2), h = +x.slice(11) / 100; return { t: localMs(2000 + n(0), n(2), n(4), n(6), n(8)), h, k: h > 1 ? 1 : -1 }; }));
+// Sunrise and sunset worked out from the date, for when the forecast is missing (good to a few minutes).
+const sunCalc = day => { const R = Math.PI / 180, n = day - 10957 + 0.5 + 74.21 / 360, M = (357.5291 + 0.98560028 * n) * R, L = M + (1.9148 * Math.sin(M) + 0.02 * Math.sin(2 * M)) * R + 282.9372 * R, noon = n + 0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * L), dec = Math.asin(Math.sin(L) * Math.sin(23.44 * R)), w = Math.acos((Math.sin(-0.833 * R) - Math.sin(39.62 * R) * Math.sin(dec)) / (Math.cos(39.62 * R) * Math.cos(dec))) / (2 * Math.PI), ms = x => (x + 10957.5) * DAY; return [ms(noon - w), ms(noon + w)]; };
+const fill = d => { const t0 = dayOf(ctx.now, TZ), good = a => a?.length && a[0].t < ctx.now && a[a.length - 1].t > ctx.now + DAY; d = { reads: [], ...d };
+  for (const [k, u, i] of [["tides", "oturns", 0], ["bay", "turns", 1]]) if (!good(d[k])) { d[k] = SAVED[i]; d[u] = SAVED[i].map(p => ({ t: p.t })); }
+  const have = d.sun ?? []; d.sun = Array.from({ length: 9 }, (_, i) => have.find(x => dayOf(x[0], TZ) === t0 - 1 + i) ?? sunCalc(t0 - 1 + i)); if (d.fw && at(d.fw.s, ctx.now) == null) d.fw = d.fc = undefined; return d; };
+const live = () => !!ctx.state.d?.fw, framed = (() => { try { return self !== top; } catch { return true; } })();
+const WAIT = () => st.busy ? "Loading wind and waves…" : framed ? "Wind and waves are blocked in this preview. Open the app in Safari or Chrome to get them." : "Wind and waves didn't load. Check your internet, then tap refresh.";
+
+// ---------- Data. Each source may fail alone; the last good answer stays.
+const get = (u, kind = "json") => fetch(u, { signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined }).then(r => { if (!r.ok) throw Error(r.status); return r[kind](); });
+const tideList = j => { if (!j.predictions?.length) throw Error("empty"); return j.predictions.map(p => { const [y, mo, d, h, mi] = p.t.match(/\d+/g).map(Number); return { t: localMs(y, mo, d, h, mi), h: +p.v, k: p.type === "H" ? 1 : -1 }; }).filter(p => p.t && !isNaN(p.h)).sort((a, b) => a.t - b.t); };
+async function load() {
+  if (st.busy) return; st.busy = true; ctx.now = Date.now(); say("");
+  const today = dayOf(ctx.now, TZ), span = "&begin_date=" + ymd(today - 1) + "&end_date=" + ymd(today + 7), old = ctx.state.d ?? {}, d = { reads: [], ...old }, failed = [];
+  const job = (name, p, use) => p.then(use).catch(() => failed.push(name));
+  await Promise.all([
+    job("ocean tides", get(TIDES + STATION + span), j => { d.tides = tideList(j); d.oturns = d.tides.map(p => ({ t: p.t })); }),
+    job("bay tides", get(TIDES + BAY + span), j => { d.bay = tideList(j); d.turns = d.bay.map(p => ({ t: p.t })); }),
+    job("wind and weather", get(WIND), j => { const c = j.current ?? {}, h = j.hourly, s = k => series(h.time, h[k]);
+      d.wind = { s: num(c.wind_speed_10m), g: num(c.wind_gusts_10m), dir: num(c.wind_direction_10m), t: Math.min(toMs(c.time), ctx.now) }; d.air = num(c.temperature_2m);
+      d.fw = { s: s("wind_speed_10m"), g: s("wind_gusts_10m"), d: s("wind_direction_10m"), t: s("temperature_2m"), p: s("pressure_msl"), c: s("cloud_cover"), r: s("precipitation") };
+      const sun = (j.daily?.sunrise ?? []).map((r, i) => [toMs(r), toMs(j.daily.sunset[i])]).filter(x => x[1] > x[0]); if (sun.length) d.sun = sun; }),
+    job("ocean waves", get(MARINE), j => { const h = j.hourly, ft = k => series(h.time, h[k].map(x => (x == null ? null : x * M2FT)));
+      d.fc = { sh: ft("swell_wave_height"), sp: series(h.time, h.swell_wave_period), sd: series(h.time, h.swell_wave_direction), wh: ft("wind_wave_height"), h: ft("wave_height") }; }),
+    job("water temperature", get(WATER), j => { const v = num(j.data?.[0]?.v); if (v == null) throw Error(); d.water = v; }),
+    // Browsers may refuse the buoy's file. Then the wave forecast stands alone.
+    get(SPEC, "text").then(s => { d.reads = s.split("\n").filter(l => l.trim() && l.trim()[0] !== "#").map(l => l.trim().split(/\s+/)).filter(c => c.length >= 14).map(c => ({ t: Date.UTC(+c[0], c[1] - 1, +c[2], +c[3], +c[4]), sh: num(c[6]), sp: num(c[7]), sd: POINTS.includes(c[10]) ? c[10] : null, wh: num(c[8]), h: num(c[5]) }))
+      .filter(r => r.t && r.sh != null && ctx.now - r.t < 2 * DAY).sort((a, b) => b.t - a.t).slice(0, 100).map(r => ({ ...r, sh: r.sh * M2FT, wh: r.wh == null ? null : r.wh * M2FT, h: r.h == null ? null : r.h * M2FT })); }).catch(() => { d.reads = (d.reads ?? []).filter(r => ctx.now - r.t < 6 * HOUR); }),
+  ]);
+  st.failed = failed; st.busy = false;
+  if (!failed.length) d.at = ctx.now; if (failed.length < 5) keep("data", d); ctx.state.d = fill(d);
+  const old2 = live() && failed.includes("wind and weather");
+  say(!failed.length ? "" : !live() ? "Tides are real NOAA predictions. " + WAIT() : old2 ? "Couldn't get new wind numbers. These are the last ones it got" + (ctx.state.d.at ? ", from " + dayWord(dayOf(ctx.state.d.at, TZ)) + " " + clock(ctx.state.d.at, ctx) : "") + "." : "Couldn't update: " + failed.join(", ") + ".");
+  draw();
+}
+const say = s => { $("note").textContent = s; };
+
+// ---------- The picked time, and the score of each tab at any time
+const today = () => dayOf(ctx.now, TZ), picked = () => today() + st.day;
+const curT = () => (st.mins == null && !st.day ? ctx.now : midnightOf(picked()) + (st.mins ?? 720) * MIN);
+const isNow = () => st.mins == null && !st.day;
+const PLANS = { fish: ["Fish the bay", tm => boatSafe(tm, spotScore(ctx, tm, "boat")), "boat"], cruise: ["Boat ride", tm => act(ctx, "cruise", tm), "boat"], surf: ["Surf fish", tm => spotScore(ctx, tm, "surf"), "surf"], crab: ["Crab", tm => act(ctx, "crab", tm), "boat"], board: ["Ride waves", tm => sunUp(tm) ? surfScore(tm) : { n: 1, word: "Dark" }, "board"] };
+const sunUp = tm => { const x = sunOf(ctx.state.d, tm); return !x || (tm >= x[0] && tm <= x[1]); };
+const boatSafe = (tm, r) => (r && !sunUp(tm) ? { n: 2, word: "Dark" } : r);
+const fn = () => ({ ocean: PLANS.board[1], bay: tm => boatSafe(tm, score(ctx, "bay", tm)), boat: tm => act(ctx, st.act, tm), fish: tm => spotScore(ctx, tm, st.spot), plan: PLANS[st.plan][1] })[st.tab];
+const level = r => (!r ? "None" : r.n >= 8 ? "Good" : r.n >= 4 ? "OK" : "Skip");
+const hoursOf = day => { const a = midnightOf(day), b = midnightOf(day + 1), out = []; for (let tm = a; tm < b; tm += HOUR) out.push(tm); return out; };
+// The best run of hours of a day, from now on; daylight only for the water tabs.
+const bestRun = (day, f, light) => { const hs = hoursOf(day).filter(tm => tm + HOUR > ctx.now && (!light || sunUp(tm))).map(tm => ({ tm, r: f(tm) })).filter(h => h.r); if (!hs.length) return null;
+  const n = Math.max(...hs.map(h => h.r.n)), i = hs.findIndex(h => h.r.n === n); let j = i; while (hs[j + 1]?.r.n === n) j++; return { n, word: hs[i].r.word, from: Math.max(hs[i].tm, Math.min(ctx.now, hs[i].tm + HOUR)), to: hs[j].tm + HOUR }; };
+const runStr = b => clockShort(b.from) + "–" + clockShort(b.to), clockShort = tm => ((tm % HOUR) ? clock(tm, ctx) : hourOf(tm, ctx));
+const dayWord = (day, long) => (day === today() ? "Today" : day === today() + 1 && long ? "Tomorrow" : formatOf("en-US", { weekday: long ? "long" : "short", timeZone: "UTC" }).format(day * DAY));
+const lvl = (all, tm) => { const i = all.findIndex(p => p.t >= tm); if (i < 1) return null; const a = all[i - 1], b = all[i], s = (tm - a.t) / (b.t - a.t); return b.t - a.t > 10 * HOUR ? null : a.h + (b.h - a.h) * (1 - Math.cos(Math.PI * s)) / 2; };
+const oceanSide = () => st.tab === "ocean" || (st.tab === "fish" && st.spot === "surf") || (st.tab === "plan" && ["surf", "board"].includes(st.plan));
+const NEW_MOON = Date.UTC(2000, 0, 6, 18, 14), LUNAR = 29.530588853 * DAY, moonAge = tm => (((tm - NEW_MOON) % LUNAR) + LUNAR) % LUNAR / LUNAR;
+const moonWord = a => ["New moon", "Waxing crescent", "First quarter", "Waxing gibbous", "Full moon", "Waning gibbous", "Last quarter", "Waning crescent"][Math.round(a * 8) % 8];
+
+// How the surf looks. The beach at Beach Haven Crest faces about 120 degrees, so wind from about 300 (west-northwest) blows straight offshore and holds the wave up, and wind from the southeast blows straight in and chops it. Between them it is a mix. Gusts count a quarter. tex: 0 glass, 1 blown out. hollow: 0 soft, 1 throwing a barrel.
+const surfLook = T => { const d = ctx.state.d, sw = d ? swellAt(ctx, T) : null; if (!sw) return null; const w = windAt(ctx, T), h = tot(sw), per = sw.sp ?? 7, v = w?.s == null ? null : w.s + Math.max(0, (w.g ?? w.s) - w.s) * 0.25, face = w?.dir == null ? 0 : Math.cos((w.dir - 300) * Math.PI / 180), off = face > 0.6;
+  const cl = x => Math.max(0, Math.min(1, x)), into = (1 - face) / 2, tex = v == null ? 0.25 : v < 4 ? 0.03 : cl(cl(0.04 + (v - 17) * 0.03) * (1 - into) + cl((v - 3) / 13) * Math.min(1, into * 1.25));
+  const hollow = v == null ? 0.2 : cl((per - 5) / 5) * cl((h - 1) / 1.4) * (v < 4 ? 0.62 : v > 25 ? 0.3 : 0.12 + 0.88 * cl((face - 0.2) / 0.5)) * (1 - tex * 0.7);
+  const why = v == null ? "" : v < 4 ? "Almost no wind, so the water stays glassy." : off ? (v > 20 ? "Strong wind from the beach holds the waves up, but it's hard to paddle into." : "Wind from the beach (" + dirWord(w.dir) + ") smooths the waves and holds them up.") : face < -0.5 ? "Wind off the ocean (" + dirWord(w.dir) + ") pushes chop into the waves. " + (tex > 0.38 ? "The stronger it blows, the rougher they get." : "It's light enough that they're still OK.") : "Wind along the beach (" + dirWord(w.dir) + ") makes " + (tex > 0.38 ? "side chop." : "a few bumps.");
+  const word = v == null ? "Wind not loaded" : h < 0.7 ? (tex < 0.2 ? "Flat and smooth" : "Flat with chop") : tex > 0.75 ? "Blown out" : tex > 0.38 ? "Choppy" : hollow > 0.55 ? "Clean, could barrel" : v < 4 ? "Glassy" : tex < 0.2 ? "Clean" : "A little bumpy";
+  const size = Math.max(1, Math.min(10, Math.round(h < 1 ? 1 + h * 3 : h < 2 ? 4 + (h - 1) * 3 : 7 + (h - 2) * 2))), smooth = v == null ? null : Math.max(1, Math.min(10, Math.round(10.4 - tex * 10)));
+  const big = h < 0.7 ? "Flat" : h < 1.5 ? "Small" : h < 2.5 ? "Medium" : h < 4 ? "Good size" : "Big", feel = tex > 0.75 ? "blown out" : tex > 0.38 ? "choppy" : v < 4 ? "glassy" : tex < 0.2 ? "clean" : "a little bumpy", label = v == null ? big : hollow > 0.42 ? big + ", " + feel + ", could barrel" : big + " and " + feel;
+  return { h, per, tex, hollow, word, wind: v, off, why, size, smooth, label, barrel: hollow > 0.42 }; };
+// One number from the two: both have to be high for a high score.
+const surfScore = T => { const l = surfLook(T); return !l || l.smooth == null ? null : { n: Math.max(1, Math.round(Math.min(Math.sqrt(l.size * l.smooth), Math.min(l.size, l.smooth) + 2))), word: l.label, look: l }; };
+const bars2 = l => `<div style="display:grid;grid-template-columns:56px minmax(0,1fr) 46px;gap:6px 10px;align-items:center;width:100%">${[["Size", l.size], ["Smooth", l.smooth]].map(([n, v]) => `<span class="small dim">${n}</span><span class="meter ${level({ n: v })}"><i style="width:${(v ?? 0) * 10}%"></i></span><b class="${level({ n: v })} small" style="text-align:right">${v ?? "–"}/10</b>`).join("")}</div>`;
+// Each day's daylight: the range of heights, and the two ratings at its best hour.
+const surfWeek = () => `<div class="rows">${Array.from({ length: 7 }, (_, i) => { const day = today() + i, hs = hoursOf(day).filter(tm => sunUp(tm) && tm + HOUR > ctx.now).map(tm => ({ tm, r: surfScore(tm), l: surfLook(tm) })).filter(x => x.r); if (!hs.length) return `<button data-day="${i}"><span>${dayWord(day)}</span><span class="dim small">${i ? "No forecast yet" : "Dark for today"}</span></button>`;
+  const top = hs.reduce((a, x) => (x.r.n > a.r.n ? x : a)), H = hs.map(x => x.l.h), lo = Math.round(Math.min(...H)), hi = Math.round(Math.max(...H)), rng = hi < 1 ? "Under 1 ft" : lo === hi ? hi + " ft" : lo + "–" + hi + " ft", rough = x => x && x.l.tex > 0.38, turn = !rough(top) ? (rough(hs[hs.length - 1]) ? ". Choppy later" : rough(hs[0]) ? ". Choppy early" : "") : "";
+  return `<button data-day="${i}" style="display:block;padding:14px 0"><span style="display:flex;justify-content:space-between;gap:10px"><b style="text-align:left">${dayWord(day)} <span style="font-size:20px;margin-left:6px">${rng}</span></b><span class="dim small">Best ${hourOf(top.tm, ctx)}</span></span><span class="${level(top.r)}" style="display:block;margin:4px 0 8px">${esc(top.r.word)}${turn}</span>${bars2(top.l)}</button>`; }).join("")}</div>`;
+
+// ---------- Drawing the words and charts
+const tag = r => `<span class="${level(r)}">${r ? r.n + "/10 " + esc(r.word) : "No forecast"}</span>`;
+const stat = (v, name) => `<div><b>${esc(v)}</b><span>${name}</span></div>`, row = (a, b) => `<div><span class="dim">${a}</span><b>${b}</b></div>`;
+const sec = (title, html, cls = "") => `<section class="${cls}"><h2>${title}</h2>${html}</section>`;
+const seg = (act, list, on) => `<div class="seg">${list.map(([k, n]) => `<button data-${act}="${k}" aria-pressed="${k === on}">${n}</button>`).join("")}</div>`;
+const hourChart = () => { if (!live()) return `<p class="dim">${WAIT()}</p>`; const f = fn(), hs = hoursOf(picked()), cur = curT(); return `<div class="hours">${hs.map(tm => { const r = f(tm); return `<button class="${level(r)}" data-at="${(tm - hs[0]) / MIN}" aria-pressed="${cur >= tm && cur < tm + HOUR}" aria-label="${hourOf(tm, ctx)}, ${r ? r.n + " out of 10, " + esc(r.word) : "no forecast"}"><i style="height:${r ? r.n * 9.5 : 3}%"></i></button>`; }).join("")}</div><div class="axis"><span>12 AM</span><span>6 AM</span><span>Noon</span><span>6 PM</span><span>11 PM</span></div>`; };
+const tideWeek = () => `<div class="rows">${Array.from({ length: 7 }, (_, i) => { const l = tidesOf(ctx.state.d, oceanSide() ? "ocean" : "bay").filter(p => dayOf(p.t, TZ) === today() + i), f = k => l.filter(p => p.k === k).map(p => clock(p.t, ctx)).join(", ") || "–"; return `<button data-day="${i}"><span>${dayWord(today() + i)}</span><span class="small" style="text-align:right">High ${f(1)}<br><span class="dim">Low ${f(-1)}</span></span></button>`; }).join("")}</div>`;
+const weekRows = light => !live() ? `<p class="dim">High and low tides</p>` + tideWeek() : `<div class="rows">${Array.from({ length: 7 }, (_, i) => { const b = bestRun(today() + i, fn(), light); return `<button data-day="${i}"><span style="width:46px">${dayWord(today() + i)}</span><span class="meter ${level(b)}"><i style="width:${(b?.n ?? 0) * 10}%"></i></span><b class="${level(b)}" style="width:52px">${b ? b.n + "/10" : "–"}</b><span class="dim small" style="width:112px;text-align:right">${b ? (b.n <= 2 ? esc(b.word) : runStr(b)) : ""}</span></button>`; }).join("")}</div>`;
+const LISTS = { boat: ["Life jackets on, one for each person", "Whistle or horn", "Charged phone in a dry bag", "Full gas can and engine kill cord", "Anchor and line", "Bow and stern lights", "Water and snacks", "Someone on shore has your plan"], fish: ["Rods, rigs and pliers", "Bait on ice", "Net and tape measure", "Saltwater registry card"], surf: ["Rod, sand spike and pliers", "Clams or bunker for bait", "Tape measure", "Boots or waders with a belt", "Headlamp if it gets dark", "Saltwater registry card"], crab: ["Hand lines or folding traps", "Chicken or bunker for bait", "Bucket with a wet towel", "Crab gauge: 4½ in for hard crabs"], board: ["Board and leash", "Towel and dry clothes", "Check for lifeguards or flags", "Go with a buddy"] };
+const listFor = k => [...(PLANS[k][2] === "boat" ? LISTS.boat : []), ...(k === "cruise" ? [] : LISTS[k] ?? [])];
+// Keeper rules: New Jersey 2026. [name, least inches, most inches, from, to (month * 100 + day) in the bay, limit]
+const KEEP = [["Striped bass", 28, 31, 301, 1231, "keep 1"], ["Tautog", 15, 999, 1116, 1231, "keep 5"], ["Bluefish", 0, 999, 101, 1231, "keep 5"], ["Winter flounder", 12, 999, 301, 1231, "keep 2"], ["Hard crab", 4.5, 999, 101, 1231, "1 bushel a day"], ["Something else", null]];
+const keeper = (name, inches, where) => { const k = KEEP.find(x => x[0] === name), p = partsOf(today()), md = p.month * 100 + p.n; if (!k || !(inches > 0)) return null;
+  if (p.year !== 2026 || k[1] == null) return ["OK", "Check New Jersey's rules before you keep it"];
+  if (!(name === "Striped bass" && where === "surf") && (md < k[3] || md > k[4])) return ["Skip", "Closed or changing season today. Let it go, or check NJ's rules"];
+  return inches < k[1] ? ["Skip", "Too short by " + +(k[1] - inches).toFixed(2) + " in. Let it go"] : name === "Striped bass" ? inches > 31 ? ["Skip", "Over the slot. Let it go"] : ["Good", "In the slot, " + k[5]] : ["Good", "Long enough, " + k[5]]; };
+
+let plan = null;
+function planHtml() {
+  const [name, f, kind] = PLANS[st.plan], day = picked(), b = bestRun(day, f), d = ctx.state.d, sun = d?.sun?.find(x => dayOf(x[0], TZ) === day), ocean = oceanSide(), lists = listFor(st.plan), done = read("list-" + st.plan, []);
+  const others = Array.from({ length: 7 }, (_, i) => ({ i, b: bestRun(today() + i, f) })).filter(x => x.b), top = others.reduce((a, x) => (!a || x.b.n > a.b.n ? x : a), null);
+  let out = seg("plan", Object.entries(PLANS).map(([k, v]) => [k, v[0]]), st.plan); plan = null;
+  if (!b || b.n <= 3) out += `<p class="say Skip">${!live() ? WAIT() : b ? "Not a good day: " + esc(b.word.toLowerCase()) : "No daylight or forecast left"}</p>`;
+  else { const boat = kind === "boat", ev = [], back = Math.min(b.to, b.from + 4 * HOUR, boat && sun ? sun[1] - 45 * MIN : b.to);
+    const go = b.from, soon = go - 60 * MIN < ctx.now;
+    if (boat && back - go < 45 * MIN) out += `<p class="say Skip">Not enough daylight left for a safe trip</p>`;
+    else { if (!soon) ev.push([go - 60 * MIN, "Get ready: check the forecast again and pack"]); ev.push([go, boat ? "Launch the Grumman" : st.plan === "surf" ? "Lines in the water" : "Paddle out"]);
+      for (const p of tidesOf(d, ocean ? "ocean" : "bay")) if (p.t > go && p.t < back + HOUR) ev.push([p.t, (p.k > 0 ? "High" : "Low") + " tide, " + p.h.toFixed(1).replace(/^-0.0$/, "0.0").replace("-", "−") + " ft"]);
+      ev.push([back, boat ? "Be back at the dock" : "Wrap up"]); if (sun) ev.push([sun[1], "Sunset"]); ev.sort((a, c) => a[0] - c[0]);
+      plan = { name, day, go, back, boat };
+      out += `<p class="say">${dayWord(day, true)}: ${clockShort(go)} to ${clockShort(back)} · ${tag(b)}</p><dl class="time" style="margin:12px 0">${ev.map(e => `<dt>${clock(e[0], ctx)}</dt><dd>${esc(e[1])}</dd>`).join("")}</dl><button class="btn go" id="copy">Copy plan to text someone</button>`; } }
+  if (top && top.b.n > (b?.n ?? 0) && top.b.n > 3) out += `<p style="margin-top:14px"><button class="btn" data-day="${top.i}">Best day: ${dayWord(today() + top.i, true)}, ${top.b.n}/10</button></p>`;
+  if (d?.water != null && d.water < 60) out += `<p class="warn">The water is ${deg(d.water, ctx)}. Falling in is dangerous fast. Keep a life jacket on, dress for the water and don't go alone.</p>`;
+  return sec("Plan a day", out) + sec("Pack", `<div class="rows">${lists.map((x, i) => `<label class="check"><input type="checkbox" id="c${i}" data-item="${esc(x)}" ${done.includes(x) ? "checked" : ""}>${esc(x)}</label>`).join("")}</div><p style="margin-top:14px"><button class="btn" id="clear">Uncheck all</button></p>`);
+}
+function fuel() { const g = Math.max(0, Math.min(30, +$("gal")?.value || 0)), el = $("fuelsay"); if (el) el.innerHTML = g ? `<p class="say">Go out ${(g / 3 * 10).toFixed(0)} miles at most</p><p class="dim small">Uses a third of the gas out, a third back and keeps a third spare. Figures about 1 gallon an hour at 10 mph for a 9.9. Time your own engine to be sure.</p>` : ""; }
+function catches() { const log = read("log", []); return log.length ? `<div class="rows">${log.map((c, i) => `<div><span>${esc(c.name)}, ${esc(c.inches)} in<br><span class="dim small">${esc(c.when)}</span></span><button class="btn" data-drop="${i}" aria-label="Delete this catch">Delete</button></div>`).join("")}</div>` : `<p class="dim">No catches yet. The first one goes here.</p>`; }
+
+// Someone 5 ft 8 standing at the low-tide line, with the tide and the waves drawn to the same scale.
+const BODY = [[0.15, "below your feet"], [0.6, "ankle deep"], [1.3, "up to your shins"], [2, "knee deep"], [3, "thigh deep"], [3.8, "waist deep"], [4.8, "chest deep"], [5.7, "neck deep"], [99, "over your head"]], deep = h => BODY.find(x => h < x[0])[1];
+function scale(k) { const d = ctx.state.d, T = curT(), all = tidesOf(d, k), h = lvl(all, T), sw = d ? swellAt(ctx, T) : null, wv = k === "ocean" ? (sw ? tot(sw) : null) : chop(windAt(ctx, T)), nx = all.find(p => p.t > T), F = 21, Y = 166;
+  if (h == null) return `<div><h2>${NAMES[k]}</h2><p class="dim">Tide on the way</p></div>`;
+  const rate = (lvl(all, T + 30 * MIN) ?? h) - (lvl(all, T - 30 * MIN) ?? h), w = Math.min(6, wv ?? 0), y = Y - h * F, L = k === "ocean" ? 90 : 36, a = w * F / 2, pts = []; for (let x = -L; x <= 180 + L; x += 3) pts.push(x + "," + (y - a * (k === "ocean" ? 1.15 * Math.sin(x / L * 2 * Math.PI) ** 3 * 0.55 + 0.45 * Math.sin(x / L * 2 * Math.PI) : Math.sin(x / L * 2 * Math.PI))).toFixed(1));
+  const c = HUES[k], body = `<g transform="translate(112 ${Y}) scale(1 -1)"><circle cy="${5.28 * F}" r="8.2" fill="#f0c9a4"/><g fill="none" stroke="#1d2733" stroke-linecap="round" stroke-linejoin="round"><path d="M-3.500 58L-4.500 6M3.500 58L4.500 6" stroke-width="7"/><path d="M-9 94L-12 62M9 94L12 62" stroke-width="5"/></g><path d="M-10 98Q0 103 10 98L7 54H-7z" fill="#1d2733"/><path d="M-9 84h18l-.6-6h-16.800z" fill="#e5483c"/><path d="M-8 3h7M1 3h7" stroke="#f0c9a4" stroke-width="5" stroke-linecap="round"/></g>`;
+  return `<div><h2>${NAMES[k]}</h2><svg viewBox="0 0 180 176" style="width:100%;display:block;border-radius:14px;background:linear-gradient(#24557a,#7fb0c6)" role="img" aria-label="${NAMES[k]}: tide ${h.toFixed(1)} feet, waves ${wv == null ? "unknown" : wv.toFixed(1) + " feet"}">${[1, 2, 3, 4, 5, 6].map(f => `<path d="M0 ${Y - f * F}h7" stroke="#fff"/><text x="10" y="${Y - f * F + 4}" font-size="11" fill="#fff">${f}</text>`).join("")}${body}<g><polygon points="${-L},180 ${pts.join(" ")} ${180 + L},180" fill="#0d5568" fill-opacity=".72"/><polyline points="${pts.join(" ")}" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="1.5"/>${still ? "" : `<animateTransform attributeName="transform" type="translate" from="${-L} 0" to="0 0" dur="${k === "ocean" ? Math.max(4, Math.min(12, sw?.sp ?? 7)) : 2.2}s" repeatCount="indefinite"/>`}</g><path d="M0 ${Y}q90-5 180 0v12H0z" fill="#c9ad7c"/></svg>
+    <p style="margin-top:10px"><b style="color:${c}">${deep(h)[0].toUpperCase() + deep(h).slice(1)}</b></p><p class="small">Tide ${h.toFixed(1).replace(/^-0.0$/, "0.0").replace("-", "−")} ft, ${Math.abs(rate) < 0.08 ? "barely moving" : (rate > 0 ? "rising " : "dropping ") + Math.abs(rate).toFixed(1) + " ft an hour"}</p><p class="small">Waves ${wv == null ? "–" : wv < FLAT ? "flat" : wv.toFixed(1) + " ft"}${wv == null ? "" : ", crests " + deep(h + wv / 2)}</p><p class="small dim">${nx ? (nx.k > 0 ? "High " : "Low ") + nx.h.toFixed(1).replace(/^-0.0$/, "0.0").replace("-", "−") + " ft at " + clock(nx.t, ctx) : ""}</p></div>`; }
+// The surf at 4 times of the picked day. A tap shows that time in the scene.
+const surfNow = () => { const l = surfLook(curT()); if (!l) return ""; return sec(isNow() ? "Wave rating now" : "Wave rating at " + clock(curT(), ctx), `<p class="say" style="margin:0 0 12px">${esc(l.label)}</p>${bars2(l)}<p style="margin-top:12px">${esc(l.why)}</p><p class="dim small" style="margin-top:8px">Size 10 is about 3½ ft or more. Smooth 10 is glass. Both at 10 means big, smooth, near-perfect waves.${l.barrel ? " They could barrel if the sandbars are good." : ""}</p>${l.h >= 4.5 ? `<p class="warn">Big surf with strong currents. A high rating means good waves, not safe ones. Experienced surfers only, and never alone.</p>` : ""}`); };
+const surfDay = () => { const day = picked(), a = midnightOf(day), x = ctx.state.d?.sun?.find(q => dayOf(q[0], TZ) === day), rise = x ? Math.ceil((x[0] - a) / HOUR) : 7, set = x ? Math.floor((x[1] - a) / HOUR) : 17, mid = Math.round((rise + set) / 2), T = curT();
+  return sec("Surf through the day", `<div class="rows">${[["Early", rise], ["Midday", Math.round((rise + mid) / 2)], ["Afternoon", Math.round((mid + set) / 2)], ["Last light", set - 1]].map(([n, h]) => { const tm = a + h * HOUR, l = surfLook(tm), r = surfScore(tm); return `<button data-at="${h * 60 - 30}" aria-pressed="${Math.abs(tm - T) < HOUR}"><span>${n}<br><span class="dim small">${hourOf(tm, ctx)}</span></span><span style="text-align:right"><b class="${level(r)}">${l ? esc(l.label) : "–"}</b><br><span class="dim small">${l ? l.h.toFixed(1) + " ft" : ""}${r ? " · size " + l.size + " · smooth " + l.smooth : ""}</span></span></button>`; }).join("")}</div>`); };
+const sideBySide = () => sec("How high is the water?", `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:620px">${scale("ocean")}${scale("bay")}</div><p class="dim small" style="margin-top:12px">Drawn to scale for someone 5 ft 8 standing at the low-tide line. Holes and channels are deeper, so this isn't a wading guide.</p>`, "wide");
+
+function body() {
+  const d = ctx.state.d, T = curT(), w = windAt(ctx, T), sw = d ? swellAt(ctx, T) : null, c = chop(w), sun = d?.sun?.find(x => dayOf(x[0], TZ) === picked()), air = isNow() && d?.air != null ? d.air : at(d?.fw?.t, T), rain = near(d?.fw?.r, T), sky = d ? skyOf(ctx, T) : null;
+  if (!live() && ["ocean", "bay"].includes(st.tab)) return sideBySide() + sec("Tides this week", tideWeek()) + sec("Wind and waves", `<p class="dim">${WAIT()}</p>`);
+  const common = [stat(w ? (dirWord(w.dir) ?? "") + " " + Math.round(w.s) : "–", "Wind, mph"), stat(w?.g != null ? Math.round(w.g) : "–", "Gusts, mph"), stat(deg(d?.water, ctx), "Water now"), stat(deg(air, ctx), "Air"), stat(sky ? sky[1] : "–", rain >= 0.1 ? "Bring a jacket" : "Sky"), stat(moonWord(moonAge(T)).split(" ")[0], moonWord(moonAge(T)).split(" ").slice(1).join(" "))];
+  if (st.tab === "ocean") return surfNow() + surfDay() + sideBySide().replace('class="wide"', "") + sec("On the beach", `<div class="stats">${stat(sw ? tot(sw).toFixed(1) + " ft" : "–", "Waves")}${stat(sw ? sw.sh.toFixed(1) + " ft" : "–", "Swell" + (sw?.sd ? " from " + esc(sw.sd) : ""))}${stat(sw?.sp != null ? Math.round(sw.sp) + " sec" : "–", "Between waves")}${stat(sw?.wh != null ? sw.wh.toFixed(1) + " ft" : "–", "Wind waves")}${common.join("")}</div>`) + sec("Rating by the hour", hourChart() + `<div class="rows" style="margin-top:14px">${row("Wear", esc(gear("ocean", d?.water)))}${row("Sunrise and sunset", sun ? clock(sun[0], ctx) + " · " + clock(sun[1], ctx) : "–")}</div>`) + sec("Surf this week", surfWeek(), "wide");
+  if (st.tab === "bay") return sideBySide() + sec("On the bay", `<div class="stats">${stat(waveStr(c, ctx), "Wind waves")}${common.slice(0, 5).join("")}</div>`) + sec("Bay by the hour", hourChart() + `<div class="rows" style="margin-top:14px">${row("Sunrise and sunset", sun ? clock(sun[0], ctx) + " · " + clock(sun[1], ctx) : "–")}</div>`) + sec("This week", weekRows(true), "wide");
+  if (st.tab === "boat") { const b = bestRun(picked(), fn()); return sec("14 ft Grumman", `<div class="rings">${Object.entries(SHORT).map(([k, n]) => { const r = act(ctx, k, T); return `<button data-act="${k}" aria-pressed="${k === st.act}" aria-label="${n}, ${r ? r.n + " out of 10" : "no forecast"}"><svg class="${level(r)}" viewBox="0 0 60 60"><circle cx="30" cy="30" r="25" fill="none" stroke="#ffffff29" stroke-width="6"/>${r ? `<circle cx="30" cy="30" r="25" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" pathLength="10" stroke-dasharray="${r.n} 20" transform="rotate(-90 30 30)"/>` : ""}<text x="30" y="37" text-anchor="middle" font-size="20" font-weight="700" fill="#fff">${r ? r.n : "–"}</text></svg>${n}</button>`; }).join("")}</div><p class="say">${ACTS[st.act]}: ${tag(act(ctx, st.act, T))}</p><p class="dim">${b && b.n > 2 ? "Best " + dayWord(picked(), true).toLowerCase() + ": " + runStr(b) : live() ? "No good time left this day" : "Ratings need live wind"}</p>`) + sec(ACTS[st.act] + " by the hour", hourChart() + `<div class="stats" style="margin-top:18px">${stat(waveStr(c, ctx), "Wind waves")}${common.slice(0, 5).join("")}</div>`)
+    + sec("Gas check", `<div class="field"><label for="gal">Gallons in the tank<input id="gal" type="number" inputmode="decimal" min="0" max="30" step="0.5" value="${esc(read("gal", 3))}"></label></div><div id="fuelsay"></div>`) + sec("This week", weekRows()); }
+  if (st.tab === "fish") { const b = bestRun(picked(), fn()), p = partsOf(picked()), md = p.month * 100 + p.n, crab = st.spot === "crab", surf = st.spot === "surf";
+    const rules = crab ? [["Hard crab", "4½ in or more"], ["Soft crab", "3½ in or more"], ["Limit", "1 bushel a day"], ["Egg-bearing female", "Throw back"]] : p.year === 2026 ? FISH.filter(x => md >= x[2] && md <= x[3] && x[4].includes(surf ? "s" : "b")).map(x => [x[0], x[1]]) : [["New year", "Check NJ's new rules"]];
+    return sec("Best time to fish", seg("spot", [["boat", "Bay boat"], ["surf", "From the beach"], ["crab", "Crab"]], st.spot) + `<p class="say">${b && b.n > 2 ? dayWord(picked(), true) + " " + runStr(b) + " · " + tag(b) : !live() ? "Tides are below. The score needs wind" : `<span class="Skip">${b ? esc(b.word) : "No time left"} ${b ? dayWord(picked(), true).toLowerCase() : "today"}</span>`}</p><div style="margin-top:16px">${hourChart()}</div><p class="dim small" style="margin-top:12px">${crab ? "Chicken or bunker on a line near pilings. Crabs get moving above 50°F." : surf ? "Cast to the deep cuts by the sandbars. Stay off wet jetties." : "Drift the channel edges on a moving tide. Head in if the wind builds."}${surf ? "" : " A good score after dark doesn't make it safe to be out in the boat."}</p>`)
+      + sec("Is it a keeper?", `<div class="field"><label for="kind">What is it?<select id="kind">${KEEP.map(k => `<option>${k[0]}</option>`).join("")}</select></label><label for="inch">Length in inches<input id="inch" type="number" inputmode="decimal" min="0" step="0.25"></label><button class="btn go" id="save">Save catch</button></div><p class="say" id="keepsay" aria-live="polite"></p><p class="dim small">For recreational fishing, by NJ's 2026 rules.</p>`)
+      + sec("My catches", `<div id="log">${catches()}</div>`) + sec("In season (NJ)", `<div class="rows">${rules.map(r => row(...r)).join("")}</div>`) + sec("This week", weekRows(), "wide"); }
+  return planHtml();
+}
+function tideDraw() {
+  const k = oceanSide() ? "ocean" : "bay", all = tidesOf(ctx.state.d, k), svg = $("curve"), W = svg.clientWidth || 340, H = 112, a = midnightOf(picked()), span = midnightOf(picked() + 1) - a, T = curT(), hue = HUES[st.tab];
+  const v = Array.from({ length: 97 }, (_, i) => lvl(all, a + i * span / 96)), ok = v.filter(x => x != null); $("tidesay").innerHTML = `<b>${isNow() ? "Now" : dayWord(picked()) + " " + clock(T, ctx)}</b>`;
+  $("now").style.visibility = isNow() ? "hidden" : ""; svg.setAttribute("viewBox", `0 0 ${W} ${H}`); if (ok.length < 90) { svg.innerHTML = ""; $("tidesay").innerHTML += " · tides on the way"; return; }
+  const lo = Math.min(...ok), hi = Math.max(...ok), x = tm => (tm - a) / span * W, y = h => 84 - (h - lo) / Math.max(0.5, hi - lo) * 52, pts = v.map((h, i) => h == null ? "" : (i * W / 96).toFixed(1) + "," + y(h).toFixed(1)).filter(Boolean).join(" "), h = lvl(all, T), up = lvl(all, T + 5 * MIN) > h;
+  $("tidesay").innerHTML += ` · ${NAMES[k]} tide <b>${h == null ? "–" : h.toFixed(1).replace(/^-0.0$/, "0.0").replace("-", "−")} ft</b> ${up ? "rising" : "falling"}`;
+  svg.innerHTML = `<defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="${hue}" stop-opacity=".5"/><stop offset="1" stop-color="${hue}" stop-opacity=".05"/></linearGradient></defs><path d="M0,112 L${pts} L${W},112Z" fill="url(#g)"/><polyline points="${pts}" fill="none" stroke="${hue}" stroke-width="3"/>` + all.filter(p => p.t >= a && p.t < a + span).map(p => `<text x="${Math.max(30, Math.min(W - 30, x(p.t)))}" y="${p.k > 0 ? 18 : 106}" text-anchor="middle" font-size="13" font-weight="600" fill="#fff">${clock(p.t, ctx)}</text>`).join("") + (h == null ? "" : `<line x1="${x(T)}" x2="${x(T)}" y1="24" y2="112" stroke="#fff" stroke-opacity=".5"/><circle cx="${x(T)}" cy="${y(h)}" r="7" fill="#fff"/>`);
+}
+function hero() {
+  const d = ctx.state.d, T = curT(), r = d ? fn()(T) : null, w = windAt(ctx, T), sw = d ? swellAt(ctx, T) : null, c = chop(w); let big, line;
+  if (!live() && st.tab !== "plan") { const k = oceanSide() ? "ocean" : "bay", all = tidesOf(d, k), h = lvl(all, T), nx = all.find(p => p.t > T); if (h != null) { $("hero").innerHTML = `<b>${h.toFixed(1).replace(/^-0.0$/, "0.0").replace("-", "−")} ft tide</b><p>${NAMES[k]}, ${nx?.k > 0 ? "rising to high" : "falling to low"} at ${nx ? clock(nx.t, ctx) : "–"}</p><p>${d.water != null ? "Water " + deg(d.water, ctx) : st.busy ? "Loading wind and waves" : "Wind and waves not loaded"}</p>`; return; } }
+  if (st.tab === "ocean") { big = sw ? tot(sw).toFixed(1) + " ft waves" : "No wave data"; line = "Boards"; } else if (st.tab === "bay") { big = c == null ? "No wind data" : c < FLAT ? "Flat bay" : c.toFixed(1) + " ft chop"; line = "Grumman"; }
+  else if (st.tab === "boat") { const q = act(ctx, "cruise", T); big = !q ? "No forecast" : q.n <= 2 ? "Stay in" : q.n <= 6 ? "Take it easy" : "Go boating"; line = ACTS[st.act]; } else if (st.tab === "fish") { big = r ? r.word + (["Great", "Good", "Fair", "Slow"].includes(r.word) ? st.spot === "crab" ? " crabbing" : " fishing" : "") : "No forecast"; line = "Score"; } else { big = "Plan your day"; line = PLANS[st.plan][0]; }
+  const lk = st.tab === "ocean" ? surfLook(T) : null;
+  $("hero").innerHTML = `<b>${esc(big)}</b><p>${lk && r && r.word !== "Dark" ? `<span class="${level(r)}">${esc(lk.label)}</span></p><p>Size <b style="display:inline;font-size:inherit">${lk.size}/10</b> · Smooth <b style="display:inline;font-size:inherit">${lk.smooth}/10</b>` : line + " " + tag(r)}</p><p>${w ? "Wind " + esc(windStr(w, ctx)) + " · " : ""}Water ${deg(d.water, ctx)}</p>`;
+}
+function draw(only) {
+  document.documentElement.style.setProperty("--hue", HUES[st.tab]);
+  hero(); tideDraw(); look();
+  $("slide").value = Math.round((curT() - midnightOf(picked())) / MIN / 5) * 5; $("slide").setAttribute("aria-valuetext", clock(curT(), ctx));
+  if (only && (st.tab === "plan" || st.tab === "fish")) { if (st.tab === "fish") document.querySelectorAll(".hours button").forEach(b => b.setAttribute("aria-pressed", String(Math.floor((curT() - midnightOf(picked())) / HOUR) * 60 === +b.dataset.at))); return; }
+  const f = fn(); $("days").innerHTML = Array.from({ length: 7 }, (_, i) => { const b = bestRun(today() + i, f, ["ocean", "bay"].includes(st.tab)); return `<button data-day="${i}" aria-pressed="${i === st.day}">${dayWord(today() + i)}<b class="${level(b)}">${b ? b.n + "/10" : partsOf(today() + i).n}</b></button>`; }).join("");
+  $("nav").innerHTML = Object.entries(ICONS).map(([k, [n, p]]) => `<button data-tab="${k}" aria-pressed="${k === st.tab}"><svg viewBox="0 0 24 24"><path d="${p}"/></svg>${n}</button>`).join("");
+  const typed = ["gal", "inch", "kind"].map(id => [id, $(id)?.value]), focus = document.activeElement?.id; $("body").innerHTML = body();
+  for (const [id, v] of typed) if (v != null && $(id)) $(id).value = v; if (["gal", "inch", "kind"].includes(focus)) $(focus)?.focus(); fuel(); keepSay();
+  const d = ctx.state.d; $("foot").innerHTML = `<p>${d?.at ? "Last full update " + dayWord(dayOf(d.at, TZ)) + " " + clock(d.at, ctx) + ". " : ""}Tides and water temperature: NOAA (the ocean tide and the temperature are read at Atlantic City). Wind and waves: Open-Meteo${d?.reads?.length ? " and NOAA buoy 44091" : ""}.</p><p style="margin-top:8px">Scores are rules of thumb, bay chop is worked out from the wind, and none of this is for navigation. Check the marine forecast and look at the water before you go.</p>`;
+}
+function keepSay() { const el = $("keepsay"); if (!el) return; const k = keeper($("kind").value, +$("inch").value, st.spot); el.className = "say " + (k?.[0] ?? ""); el.textContent = k?.[1] ?? ""; }
+
+// ---------- Taps
+document.addEventListener("click", async e => { const b = e.target.closest("button"); if (!b) return; const x = b.dataset;
+  if (x.tab) { st.tab = x.tab; keep("tab", x.tab); draw(); scrollTo(0, 0); } else if (x.day) { st.day = +x.day; if (st.day || st.mins != null) { const r = bestRun(picked(), fn(), true); st.mins = st.day ? (r ? Math.round((r.from - midnightOf(picked())) / MIN) : 720) : null; } draw(); }
+  else if (x.at) { st.mins = +x.at + 30; draw(true); if (st.tab !== "fish" && st.tab !== "plan") return; } else if (x.act) { st.act = x.act; draw(); } else if (x.spot) { st.spot = x.spot; draw(); } else if (x.plan) { st.plan = x.plan; draw(); }
+  else if (x.drop) { const l = read("log", []); l.splice(+x.drop, 1); keep("log", l); $("log").innerHTML = catches(); }
+  else if (b.id === "now") { st.day = 0; st.mins = null; ctx.now = Date.now(); draw(); } else if (b.id === "refresh") load();
+  else if (b.id === "clear") { keep("list-" + st.plan, []); draw(); }
+  else if (b.id === "save") { const n = +$("inch").value; if (!(n > 0)) { $("keepsay").textContent = "Type the length first"; return; } const l = read("log", []); l.unshift({ name: $("kind").value, inches: n, when: formatOf("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(Date.now()) }); keep("log", l.slice(0, 200)); $("log").innerHTML = catches(); $("inch").value = ""; keepSay(); $("keepsay").textContent = "Saved"; }
+  else if (b.id === "copy" && plan) { const text = `${plan.name}, ${dayWord(plan.day, true)} at Beach Haven Crest, LBI. ${plan.boat ? "14 ft Grumman, 9.9 hp. Leaving" : "Starting"} ${clock(plan.go, ctx)}, back by ${clock(plan.back, ctx)}. If you haven't heard from me 30 minutes after that, call me. If I don't answer, call 911.`;
+    try { await navigator.clipboard.writeText(text); b.textContent = "Copied. Paste it in a text"; } catch { b.outerHTML = `<p style="user-select:all;-webkit-user-select:all">${esc(text)}</p>`; } } });
+document.addEventListener("input", e => { const x = e.target; if (x.id === "slide") { st.mins = +x.value; draw(true); } else if (x.id === "gal") { keep("gal", x.value); fuel(); } else if (x.id === "inch" || x.id === "kind") keepSay(); else if (x.dataset.item) { const k = "list-" + st.plan, l = read(k, []).filter(i => i !== x.dataset.item); if (x.checked) l.push(x.dataset.item); keep(k, l); } });
+
+// ---------- The scene: sky by the sun and clouds, water by the real wave height and wind
+const cv = $("sea"), g = cv.getContext("2d"), still = matchMedia("(prefers-reduced-motion:reduce)").matches; let S = null, size = [0, 0];
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), rgb = (c, a = 1) => `rgba(${c.map(Math.round)},${a})`;
+const rnd = i => { const v = Math.sin(i * 127.1 + 31.7) * 43758.5453; return v - Math.floor(v); };
+const SKY = { night: ["#050a18", "#152744"], dusk: ["#27355f", "#e79a68"], day: ["#2272ad", "#b3d9e8"] };
+function look() { const d = ctx.state.d, T = curT(), sun = d?.sun?.find(x => dayOf(x[0], TZ) === picked()), w = windAt(ctx, T), sw = d ? swellAt(ctx, T) : null, ocean = oceanSide();
+  const r = sun ?? [midnightOf(picked()) + 7 * HOUR, midnightOf(picked()) + 17 * HOUR], edge = Math.min(Math.abs(T - r[0]), Math.abs(T - r[1])) / HOUR, up = T > r[0] && T < r[1], k = Math.max(0, 1 - edge / 1.2);
+  const [a, b] = up ? [SKY.day, SKY.dusk] : [SKY.night, SKY.dusk], cloud = (at(d?.fw?.c, T) ?? 20) / 100, gray = up ? "#8d9ba6" : "#1a2230", rain = near(d?.fw?.r, T) ?? 0;
+  S = { top: mix(mix(hex(a[0]), hex(b[0]), k), hex(gray), cloud * 0.5), low: mix(mix(hex(a[1]), hex(b[1]), k), hex(gray), cloud * 0.55), up, lit: up ? 0.45 + 0.55 * Math.min(1, edge / 1.5) : 0.16 + 0.3 * k, k, cloud, rain, snow: rain >= 0.1 && (at(d?.fw?.t, T) ?? 50) <= 33,
+    x: up ? (T - r[0]) / (r[1] - r[0]) : ((T - r[1] + DAY) % DAY) / (DAY - r[1] + r[0]), h: Math.min(6, ocean ? (sw ? tot(sw) : 1.5) : chop(w) ?? 0.3), wind: w?.s ?? 5, ocean, tide: lvl(tidesOf(d, ocean ? "ocean" : "bay"), T), rise: (lvl(tidesOf(d, ocean ? "ocean" : "bay"), T + 5 * MIN) ?? 0) > (lvl(tidesOf(d, ocean ? "ocean" : "bay"), T) ?? 0), high: Math.max(0, ...tidesOf(d, ocean ? "ocean" : "bay").filter(p => dayOf(p.t, TZ) === picked()).map(p => p.h)), rod: (st.tab === "fish" && st.spot !== "crab") || (st.tab === "plan" && ["fish", "surf"].includes(st.plan)), board: st.tab === "ocean" || (st.tab === "plan" && st.plan === "board"), moon: moonAge(T), surf: st.tab === "ocean" || (st.tab === "plan" && st.plan === "board") ? surfLook(T) : null, swell: ocean ? surfLook(T) : null, rough: Math.max(0.06, Math.min(1.3, ((w?.s ?? 6) - 2) / 11)) };
+  if (still) paint(4000); }
+function boat(x, y, tilt, k, rod) { g.save(); g.translate(x, y); g.rotate(tilt); g.scale(k, k);
+  const l = S.lit, sh = c => rgb(mix([14, 24, 34], hex(c), 0.35 + 0.65 * l));
+  // outboard
+  g.fillStyle = sh("#5b656c"); g.fillRect(-84, -26, 7, 40); g.fillStyle = sh("#22282d"); g.beginPath(); g.roundRect(-95, -49, 25, 25, [9, 7, 4, 4]); g.fill(); g.fillStyle = sh("#e9edf0"); g.fillRect(-92, -37, 19, 3); g.strokeStyle = sh("#22282d"); g.lineWidth = 3; g.beginPath(); g.moveTo(-72, -34); g.lineTo(-50, -37); g.stroke();
+  // far side, inside, benches
+  g.fillStyle = sh("#59636b"); g.beginPath(); g.moveTo(-74, -25); g.quadraticCurveTo(10, -34, 84, -39); g.lineTo(72, -28); g.lineTo(-70, -18); g.fill();
+  g.fillStyle = sh("#b9875a"); g.fillRect(-46, -28, 22, 6); g.fillRect(6, -31, 20, 6);
+  if (rod) { g.strokeStyle = sh("#2c2f33"); g.lineWidth = 2; g.beginPath(); g.moveTo(-30, -26); g.quadraticCurveTo(-46, -82, -100, -104); g.stroke(); g.strokeStyle = rgb([255, 255, 255], 0.5); g.lineWidth = 0.8; g.beginPath(); g.moveTo(-100, -104); g.quadraticCurveTo(-128, -50, -136, 6); g.stroke(); g.fillStyle = "#e5483c"; g.beginPath(); g.arc(-136, 6, 3.5, 0, 7); g.fill(); }
+  // hull
+  const m = g.createLinearGradient(0, -36, 0, 14); m.addColorStop(0, sh("#f1f5f6")); m.addColorStop(0.35, sh("#b9c3c9")); m.addColorStop(0.62, sh("#8a959c")); m.addColorStop(1, sh("#49545c"));
+  g.fillStyle = m; g.beginPath(); g.moveTo(-76, -23); g.quadraticCurveTo(10, -25, 86, -40); g.quadraticCurveTo(76, -4, 42, 14); g.lineTo(-72, 14); g.closePath(); g.fill();
+  g.strokeStyle = sh("#ffffff"); g.lineWidth = 2.6; g.beginPath(); g.moveTo(-77, -23); g.quadraticCurveTo(10, -25, 87, -40); g.stroke();
+  g.strokeStyle = sh("#5d686f"); g.lineWidth = 1.1; for (const o of [9, 18]) { g.beginPath(); g.moveTo(-75, -23 + o); g.quadraticCurveTo(10, -25 + o, 82 - o * 0.5, -38 + o * 1.05); g.stroke(); }
+  g.fillStyle = sh("#6b767d"); for (let i = 0; i < 19; i++) { const p = i / 18, bx = -73 + p * 150; g.beginPath(); g.arc(bx, -19 - p * p * 13, 0.8, 0, 7); g.fill(); }
+  g.restore(); }
+// The swells rolling in behind: the same height as the breaking wave, made smaller only by distance. Long and smooth when clean, lumpy with whitecaps when choppy.
+function swells(W, H, hor, t, sx, warm, veil) {
+  const { h, tex } = S.swell, F = Math.min(27, H * 0.056), B = H * 0.9, D = B - hor, l = 0.24 + 0.76 * S.lit, K = 5; if (h < 0.35) return;
+  const wat = (r, gg, b, far) => mix(mix(mix([5, 14, 26], [r, gg, b], l), mix([5, 14, 26], [96, 122, 116], l), tex * 0.5), S.low, 0.5 * (1 - far)), foam = mix([24, 36, 54], S.up ? mix([255, 255, 255], [255, 214, 180], S.k * 0.6) : [190, 205, 225], l);
+  for (let n = 0; n < K; n++) { const roll = t * 0.028, u = (n + roll % 1) / K, id = n - Math.floor(roll), pp = 0.07 + 0.72 * u ** 1.5, y = hor + D * pp, Z = Math.min(8, h) * F * pp * (0.82 + 0.16 * Math.sin(id * 2.4)), fade = Math.min(1, u * 7) * Math.min(1, (1 - u) * 6); if (Z < 1) continue;
+    const L = W * (0.55 + 0.5 * pp) * (1 - tex * 0.45), sm = x => 0.8 + 0.2 * Math.sin(x / L * 5 + id * 2.1 + t * 0.1), lump = x => tex * (Z * 0.2 + 1) * (0.6 * Math.sin(x / (9 + 38 * pp) + t * 1.7 + id) + 0.45 * Math.sin(x / (4 + 15 * pp) - t * 2.6 + id * 3) + 0.3 * Math.sin(x / (2 + 6 * pp) + t * 3.7)), top = x => y - Z * sm(x) + lump(x);
+    g.globalAlpha = fade; let q = g.createLinearGradient(0, y - Z, 0, y + Z * 0.35); q.addColorStop(0, rgb(wat(126, 208, 192, pp + 0.3))); q.addColorStop(0.22, rgb(wat(52, 154, 156, pp + 0.3))); q.addColorStop(0.75, rgb(wat(12, 84, 104, pp + 0.3))); q.addColorStop(1, rgb(wat(16, 90, 108, pp + 0.3), 0));
+    g.fillStyle = q; g.beginPath(); g.moveTo(-4, y + Z * 0.35); for (let x = -4; x <= W + 5; x += 4) g.lineTo(x, top(x)); g.lineTo(W + 5, y + Z * 0.35); g.fill();
+    // Clean: one bright unbroken line along the top and soft lines down the face
+    g.lineCap = "round"; g.strokeStyle = rgb(wat(214, 246, 236, 1), 0.7 * (1 - tex)); g.lineWidth = Math.max(0.8, Z * 0.03); g.beginPath(); for (let x = -4; x <= W + 5; x += 4) g.lineTo(x, top(x) + 0.6); g.stroke();
+    if (tex < 0.4) for (let j = 1; j < 4; j++) { g.strokeStyle = rgb(wat(170, 232, 220, 1), 0.13 * (1 - tex * 2)); g.lineWidth = Math.max(0.7, Z * 0.035); g.beginPath(); for (let x = -4; x <= W + 5; x += 8) g.lineTo(x, top(x) + Z * (0.17 * j + 0.03 * Math.sin(x / L * 9 + j * 2 + id))); g.stroke(); }
+    // Choppy: broken bumps on the face, whitecaps tumbling off the top
+    if (tex > 0.15) for (let i = 0; i < 46 * tex; i++) { const x = rnd(i + id * 13) * W, yy = top(x) + Z * (0.12 + 0.75 * rnd(i + 40 + id)), ww = (3 + 20 * pp) * (0.5 + rnd(i + 7)); g.strokeStyle = i % 2 ? rgb(foam, 0.12 + 0.3 * tex) : rgb(wat(6, 48, 64, 1), 0.4); g.lineWidth = 0.7 + 1.6 * pp; g.beginPath(); g.moveTo(x, yy); g.quadraticCurveTo(x + ww / 2, yy - (1.5 + 6 * pp) * tex, x + ww, yy + 1); g.stroke(); }
+    if (tex > 0.38) for (let i = 0; i < 4 + 9 * tex; i++) { const on = Math.sin(t * 0.8 + i * 2.3 + id * 1.9); if (on < 0) continue; const x = (rnd(i + id * 7 + 80) * W + t * 5 * pp) % W, w2 = (7 + 46 * pp) * (0.5 + rnd(i + 3)); for (let j = 0; j < 9; j++) { const xx = x + (j / 8 - 0.5) * w2, r = Math.max(1, Z * (0.05 + 0.1 * rnd(j + i))), yy = top(xx) + r * 0.4 + rnd(j * 3 + i) * Z * 0.16; const c = g.createRadialGradient(xx, yy, 0, xx, yy, r); c.addColorStop(0, rgb(foam, 0.95 * on)); c.addColorStop(1, rgb(foam, 0)); g.fillStyle = c; g.beginPath(); g.arc(xx, yy, r, 0, 7); g.fill(); } }
+    // Sun or moon on the swell: a clean streak on smooth water, sparkles on rough
+    for (let j = 0; j < 7; j++) { const on = 0.5 + 0.5 * Math.sin(t * 1.6 + j * 2 + id), xx = sx + (rnd(j + id * 5) - 0.5) * (14 + 90 * pp) * (0.7 + tex); g.fillStyle = rgb(warm, 0.42 * on * veil * (S.up ? 1 : 0.7)); g.beginPath(); g.ellipse(xx, top(xx) + Z * (0.05 + 0.1 * j), (3 + 22 * pp) * (tex > 0.3 ? 0.4 : 1), 0.6 + 1.3 * pp, 0, 0, 7); g.fill(); }
+    g.globalAlpha = 1; }
+}
+// A breaking wave at true size: F pixels to the foot, beside a surfer of 5 ft 8. It peels toward the left; the white water is on the right.
+function breaker(W, H, t) {
+  const { h, tex, hollow, off, wind } = S.surf, F = Math.min(27, H * 0.056), B = H * 0.9, set = 1 + 0.05 * Math.sin(t * 0.5), Z = Math.min(8, h) * F * set, C = B - Z, px = W * (W > 700 ? 0.66 : 0.63) + 6 * Math.sin(t * 0.35), l = 0.24 + 0.76 * S.lit;
+  const col = (r, gg, b, a = 1) => rgb(mix([5, 14, 26], [r, gg, b], l), a), foamC = mix([24, 36, 54], S.up ? mix([255, 255, 255], [255, 214, 180], S.k * 0.6) : [190, 205, 225], l), smooth = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  const murk = tex * 0.55, water = (r, gg, b) => mix(mix([5, 14, 26], [r, gg, b], l), mix([5, 14, 26], [96, 122, 116], l), murk);
+  // Crest line: a long shoulder on the left that climbs to the peak, bumps with the chop
+  const bump = x => tex * Math.min(16, 3 + Z * 0.1) * (0.6 * Math.sin(x * 0.075 + t * 2.3) + 0.5 * Math.sin(x * 0.17 - t * 3.1) + 0.3 * Math.sin(x * 0.41 + t * 4)), rise = x => 0.42 + 0.58 * smooth((x + W * 0.05) / (px - Z * 0.25 + W * 0.05)), top = x => B - Z * rise(x) + bump(x) * (0.35 + 0.65 * rise(x));
+  let q;
+  // Mist lifted off the back by an offshore wind
+  if (off && h > 1.2 && wind >= 5) for (let i = 0; i < 26; i++) { const x = px - Z * 2.4 + rnd(i) * Z * 3, a = (t * (0.5 + rnd(i + 3) * 0.5) + rnd(i + 7)) % 1, r = Z * (0.08 + 0.26 * a), y = top(Math.min(x, px)) - a * Z * (0.18 + wind * 0.022); q = g.createRadialGradient(x + a * 16, y, 0, x + a * 16, y, r); q.addColorStop(0, rgb(foamC, 0.3 * (1 - a) * S.lit)); q.addColorStop(1, rgb(foamC, 0)); g.fillStyle = q; g.beginPath(); g.arc(x + a * 16, y, r, 0, 7); g.fill(); }
+  // The wall
+  q = g.createLinearGradient(0, C - 4, 0, B + 6); q.addColorStop(0, rgb(water(150, 226, 200))); q.addColorStop(0.16, rgb(water(72, 184, 172))); q.addColorStop(0.5, rgb(water(22, 124, 134))); q.addColorStop(1, rgb(water(8, 66, 88)));
+  g.fillStyle = q; g.beginPath(); g.moveTo(-4, H); for (let x = -4; x <= px + Z * 0.5; x += 4) g.lineTo(x, x < px ? top(x) : C + bump(x) + (x - px) * 0.12); g.lineTo(px + Z * 0.9, B); g.lineTo(W + 4, B); g.lineTo(W + 4, H); g.fill();
+  // Water drawing up the face toward the peak: long smooth lines when clean, broken ones when choppy
+  g.save(); g.beginPath(); g.moveTo(-4, B + 2); for (let x = -4; x <= px + Z * 0.3; x += 4) g.lineTo(x, x < px ? top(x) : C + bump(x)); g.lineTo(px + Z * 0.5, B + 2); g.clip(); g.lineCap = "round";
+  const n = Math.round(W / 9); for (let i = 0; i < n; i++) { const u = (i / n + t * 0.018 + rnd(i) * 0.02) % 1, x0 = -W * 0.25 + u * (px + W * 0.3), x1 = x0 + Z * (0.55 + 0.35 * rnd(i + 4)), y1 = top(Math.min(px, x1)), light = i % 3; g.strokeStyle = light ? rgb(water(196, 242, 226), 0.1 + 0.16 * rnd(i + 8)) : rgb(water(4, 44, 62), 0.28); g.lineWidth = 1 + 2.2 * rnd(i + 2); g.setLineDash(tex > 0.3 ? [5 + 12 * rnd(i), 6 + 22 * tex * rnd(i + 1)] : []); g.beginPath(); g.moveTo(x0, B + 2); g.bezierCurveTo(x0 + Z * 0.32, B - Z * 0.08, x1 - Z * 0.02, B - Z * 0.42, x1, y1); g.stroke(); }
+  g.setLineDash([]);
+  // Light shining through the thin top, and the glint of the crest
+  g.strokeStyle = rgb(water(206, 250, 226), 0.5 * (1 - murk)); g.lineWidth = Math.max(2, Z * 0.07); g.beginPath(); for (let x = -4; x <= px; x += 4) g.lineTo(x, top(x) + Z * 0.045); g.stroke();
+  // Chop: small dark-and-light bumps over the whole face
+  if (tex > 0.12) for (let i = 0; i < 70 * tex; i++) { const x = rnd(i + 60) * (px + 10), k = rnd(i + 90), y = top(x) + (B - top(x)) * (0.08 + 0.9 * k), ww = 6 + 14 * rnd(i + 30); g.strokeStyle = rgb(i % 2 ? foamC : water(6, 50, 64), i % 2 ? 0.14 + 0.36 * tex : 0.4); g.lineWidth = 1 + 1.4 * rnd(i); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + ww / 2, y - 3 - 5 * tex * Math.abs(Math.sin(t * 2 + i)), x + ww, y + 1); g.stroke(); }
+  g.restore();
+  const puff = (x, y, r, a = 1) => { q = g.createRadialGradient(x, y - r * 0.2, 0, x, y, r); q.addColorStop(0, rgb(foamC, a * 0.85)); q.addColorStop(0.45, rgb(foamC, a * 0.5)); q.addColorStop(1, rgb(foamC, 0)); g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+  const barrel = hollow > 0.42 && Z > 26, open = barrel ? 0.75 + 0.35 * hollow : 0;
+  // White water behind the break
+  const x0 = px + Z * (barrel ? 0.52 : 0.12), foamTop = x => { const u = (x - x0) / (Z * 3 + 60); return B - Z * (0.86 - 0.4 * Math.min(1, u)) - Z * 0.07 * (Math.sin(x * 0.11 + t * 2) + 0.7 * Math.sin(x * 0.27 - t * 2.7) + 0.5 * Math.sin(x * 0.6 + t * 4)); };
+  q = g.createLinearGradient(0, C, 0, B + 4); q.addColorStop(0, rgb(foamC)); q.addColorStop(0.5, rgb(mix(foamC, water(110, 176, 188), 0.3))); q.addColorStop(1, rgb(mix(foamC, water(70, 146, 162), 0.55))); g.fillStyle = q; g.beginPath(); g.moveTo(x0 - Z * 0.1, B + 3); g.quadraticCurveTo(x0 - Z * 0.04, B - Z * 0.5, x0 + Z * 0.12, foamTop(x0 + Z * 0.12)); for (let x = x0 + Z * 0.14; x <= W + 5; x += 3) g.lineTo(x, foamTop(x)); g.lineTo(W + 5, B + 3); g.fill();
+  const cnt = Math.round(90 + (W - x0) / 3); for (let i = 0; i < cnt; i++) { const x = x0 + rnd(i + 11) * (W - x0 + 20), ty = foamTop(x), k = rnd(i + 2), y = ty + (B - ty) * k * k, r = Math.max(2.5, Z * (0.05 + 0.1 * rnd(i + 5))) * (1 + 0.15 * Math.sin(t * 4 + i)); if (i % 4 === 0) { g.fillStyle = rgb(water(60, 140, 156), 0.16); g.beginPath(); g.ellipse(x, y + r * 0.7, r * 1.3, r * 0.5, 0, 0, 7); g.fill(); } puff(x, y + 1.5 * Math.sin(t * 3 + i * 1.7), r, 0.95); }
+  if (!barrel) for (let i = 0; i < 30; i++) { const k = i / 30; puff(x0 + Z * 0.1 * (rnd(i) - 0.7) + 2 * Math.sin(t * 3 + i), B - Z * 0.84 * k, Z * (0.09 + 0.09 * rnd(i + 4)), 1); }
+  for (let i = 0; i < 40; i++) { const a = (t * (0.7 + rnd(i)) + rnd(i + 9)) % 1, x = x0 + rnd(i + 51) * (W - x0), y = foamTop(x) - Z * 0.3 * Math.sin(Math.PI * a) * rnd(i + 17); g.fillStyle = rgb(foamC, 0.8 * (1 - a)); g.beginPath(); g.arc(x + a * 5, y, 0.8 + rnd(i) * 1.3, 0, 7); g.fill(); }
+  if (barrel) { const cx = px + Z * 0.02, cy = C + Z * 0.56, rx = Z * 0.46 * open, ry = Z * 0.36 * open, tilt = -0.3;
+    // Inside the tube
+    g.save(); g.beginPath(); g.ellipse(cx, cy, rx, ry, tilt, 0, 7); g.clip(); q = g.createRadialGradient(cx + rx * 0.3, cy + ry * 0.05, 1, cx, cy, rx); q.addColorStop(0, rgb(water(70, 160, 158))); q.addColorStop(0.3, rgb(water(10, 74, 88))); q.addColorStop(0.62, rgb(water(4, 40, 56))); q.addColorStop(1, rgb(water(16, 96, 108))); g.fillStyle = q; g.fillRect(cx - rx * 1.3, cy - ry * 1.5, rx * 2.6, ry * 3);
+    for (let i = 0; i < 6; i++) { const k = ((i / 6 + t * 0.09) % 1); g.strokeStyle = rgb(water(130, 214, 200), 0.26 * k * (1.1 - k * 0.6)); g.lineWidth = 1 + k * 2; g.beginPath(); g.ellipse(cx + rx * 0.3 * (1 - k), cy, rx * k, ry * k, tilt, 2.7 + rnd(i) * 0.8, 5.2 + rnd(i + 3) * 1.1); g.stroke(); } g.restore();
+    // The lip, thrown over and falling as a curtain
+    const lipX = px + Z * 0.62, tip = B - Z * 0.03; g.beginPath(); g.moveTo(px - Z * 1.15, top(px - Z * 1.15)); g.bezierCurveTo(px - Z * 0.6, C - Z * 0.035, px - Z * 0.1, C - Z * 0.07, px + Z * 0.2, C + Z * 0.02); g.bezierCurveTo(lipX - Z * 0.06, C + Z * 0.13, lipX + Z * 0.06, C + Z * 0.5, lipX, tip); g.lineTo(px + Z * 0.36, tip); g.bezierCurveTo(px + Z * 0.52, C + Z * 0.66, px + Z * 0.46, C + Z * 0.26, px + Z * 0.08, C + Z * 0.19); g.bezierCurveTo(px - Z * 0.3, C + Z * 0.13, px - Z * 0.7, C + Z * 0.13, px - Z * 1.15, top(px - Z * 1.15)); q = g.createLinearGradient(px - Z, 0, lipX, 0); q.addColorStop(0, rgb(water(120, 214, 194), 0)); q.addColorStop(0.45, rgb(water(150, 230, 208))); q.addColorStop(0.8, rgb(mix(water(150, 230, 214), foamC, 0.5))); q.addColorStop(1, rgb(foamC)); g.fillStyle = q; g.fill();
+    g.save(); g.clip(); for (let i = 0; i < 22; i++) { const k = i / 21, xx = px - Z * 0.1 + k * Z * 0.72, dy = ((t * 1.1 + rnd(i)) % 1) * Z * 0.25; g.strokeStyle = rgb(i % 3 ? foamC : water(24, 128, 138), i % 3 ? 0.6 : 0.45); g.lineWidth = 1 + 1.8 * rnd(i + 6); g.setLineDash([Z * 0.2, Z * 0.06]); g.lineDashOffset = -dy * 3; g.beginPath(); g.moveTo(xx - Z * 0.24, C - 4); g.quadraticCurveTo(xx + Z * 0.05, C + Z * 0.1, xx + Z * 0.05, B); g.stroke(); } g.restore(); g.setLineDash([]);
+    g.strokeStyle = rgb(foamC, 0.9); g.lineWidth = Math.max(1.5, Z * 0.022); g.beginPath(); g.moveTo(px - Z * 0.95, top(px - Z * 0.95) + 1); g.bezierCurveTo(px - Z * 0.55, C - Z * 0.03, px - Z * 0.1, C - Z * 0.065, px + Z * 0.2, C + Z * 0.02); g.stroke();
+    for (let i = 0; i < 16; i++) puff(px + Z * (0.3 + 0.42 * rnd(i)) + 2 * Math.sin(t * 5 + i), B - Z * (0.02 + 0.2 * rnd(i + 3) * Math.abs(Math.sin(t * 1.4 + i))), Z * (0.07 + 0.09 * rnd(i + 8)), 0.95); }
+  else if (h >= 0.7) { // A soft or choppy crest tumbles down the front instead
+    const reach = tex > 0.38 ? 0.25 + tex * 1.6 : 0.5; for (let i = 0; i < 34 + 40 * tex; i++) { const u = rnd(i + 21), x = px + Z * 0.3 - u * u * (Z * reach * 2 + 30), k = 1 - u, y = top(Math.min(px, x)) + Z * k * 0.5 * rnd(i + 31) + 2 * Math.sin(t * 4 + i); puff(x, y, Math.max(2.5, Z * (0.05 + 0.1 * k * rnd(i + 41))), 0.9); }
+    if (tex > 0.38) for (let i = 0; i < 12; i++) { const x = rnd(i + 70) * px, y = top(x); puff(x + 4 * Math.sin(t * 2 + i), y + 2, 3 + Z * 0.05 * rnd(i), 0.8 * tex); } }
+  // Flat water in front: a mirror when glassy, broken when not
+  q = g.createLinearGradient(0, B - 2, 0, H); q.addColorStop(0, rgb(water(10, 74, 94))); q.addColorStop(1, rgb(water(6, 48, 68))); g.fillStyle = q; g.beginPath(); g.moveTo(-4, H); for (let x = -4; x <= W + 6; x += 6) g.lineTo(x, B + 1 + (1 + tex * 3) * Math.sin(x * 0.03 + t * 1.6)); g.lineTo(W + 6, H); g.fill();
+  for (let i = 0; i < 26; i++) { const y = B + 5 + rnd(i) * (H - B - 6), x = (rnd(i + 14) * (W + 80) + t * 7) % (W + 80) - 40, ww = tex > 0.3 ? 8 + 16 * rnd(i + 3) : 30 + 60 * rnd(i + 3); g.strokeStyle = rgb(x > px ? foamC : water(150, 220, 214), x > px ? 0.5 : 0.24); g.lineWidth = 1.2 + rnd(i) * 1.4; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + ww / 2, y + (tex > 0.3 ? -3 : 1.5), x + ww, y); g.stroke(); }
+  // The surfer, 5 ft 8 at the same scale, crouched on the board
+  if (h >= 1.3 && h <= 7 && tex < 0.75 && S.up) { const sx = Math.max(38 + F * 2.3, px - Z * (barrel ? 0.62 : 0.9) - F * 1.5), sy = Math.max(top(sx) + Z * 0.34, B - Z * 0.42) + 1.5 * Math.sin(t * 1.7), suit = col(30, 36, 46); g.strokeStyle = rgb(foamC, 0.75); g.lineWidth = 2.2; g.beginPath(); g.moveTo(sx + F * 1.4, sy + 2); g.quadraticCurveTo(sx + F * 1.4 + Z * 0.3, sy + Z * 0.1, sx + F * 1.4 + Z * 0.55, sy + Z * 0.02); g.stroke();
+    g.save(); g.translate(sx, sy); g.rotate(-0.1 + 0.04 * Math.sin(t * 1.3)); g.scale(F, F); g.fillStyle = col(250, 246, 234); g.beginPath(); g.moveTo(-3, -0.28); g.quadraticCurveTo(-1, 0.22, 2.9, 0.06); g.quadraticCurveTo(0, -0.22, -3, -0.28); g.fill(); g.strokeStyle = col(229, 72, 60); g.lineWidth = 0.09; g.beginPath(); g.moveTo(-2.4, -0.12); g.quadraticCurveTo(0, 0.08, 2.2, 0.03); g.stroke();
+    g.strokeStyle = suit; g.lineCap = g.lineJoin = "round"; g.lineWidth = 0.5; g.beginPath(); g.moveTo(-1.1, -0.2); g.lineTo(-1.25, -1.25); g.lineTo(-0.1, -1.75); g.moveTo(1.15, -0.12); g.lineTo(0.95, -1.15); g.lineTo(0, -1.75); g.stroke(); g.lineWidth = 0.78; g.beginPath(); g.moveTo(0, -1.8); g.lineTo(-0.55, -3.1); g.stroke(); g.lineWidth = 0.32; g.beginPath(); g.moveTo(-0.6, -3.1); g.quadraticCurveTo(-1.5, -2.9, -2.2, -2.45); g.moveTo(-0.45, -3.1); g.quadraticCurveTo(0.7, -3.2, 1.45, -2.75); g.stroke(); g.fillStyle = col(236, 190, 156); g.beginPath(); g.arc(-0.95, -3.85, 0.42, 0, 7); g.fill(); g.fillStyle = suit; g.beginPath(); g.arc(-0.88, -3.92, 0.44, 2.7, 6.6); g.fill(); g.restore(); }
+  // How tall it is
+  if (h >= 0.7) { const mx = W > 700 ? Math.min(W - 40, px + Z * 2.6) : W - 16, line = (c, w) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(mx - 6, C); g.lineTo(mx + 6, C); g.moveTo(mx, C); g.lineTo(mx, B); g.moveTo(mx - 6, B); g.lineTo(mx + 6, B); g.stroke(); }; g.lineCap = "round"; line("rgba(255,255,255,.75)", 5); line("#0a2233", 2); g.font = "700 13px -apple-system,sans-serif"; g.textAlign = "right"; g.textBaseline = "bottom"; g.fillStyle = "#fff"; g.shadowColor = "#000c"; g.shadowBlur = 6; g.fillText(h.toFixed(1) + " ft", mx + 8, C - 8 - Z * 0.06); g.shadowBlur = 0; }
+}
+function paint(ms) { if (!S) return; const W = size[0], H = size[1], hor = H * 0.55, t = ms / 1000; if (!W) return;
+  let q = g.createLinearGradient(0, 0, 0, hor); q.addColorStop(0, rgb(S.top)); q.addColorStop(1, rgb(S.low)); g.fillStyle = q; g.fillRect(0, 0, W, hor + 2);
+  if (!S.up && S.k < 0.6) { for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(255,255,255,${(0.25 + 0.6 * rnd(i)) * (1 - S.cloud) * (1 - S.k)})`; g.fillRect(rnd(i + 200) * W, rnd(i + 400) * hor * 0.9, 1.4, 1.4); } }
+  const sx = W * (0.5 + 0.43 * S.x), sy = hor - Math.sin(Math.PI * Math.min(1, Math.max(0, S.x))) * hor * 0.72, warm = S.up ? mix([255, 246, 214], [255, 170, 96], S.k) : [214, 226, 240], veil = 1 - S.cloud * 0.75;
+  q = g.createRadialGradient(sx, sy, 0, sx, sy, S.up ? 150 : 80); q.addColorStop(0, rgb(warm, 0.75 * veil)); q.addColorStop(0.15, rgb(warm, 0.35 * veil)); q.addColorStop(1, rgb(warm, 0)); g.fillStyle = q; g.fillRect(0, 0, W, hor);
+  g.fillStyle = rgb(warm, veil); g.beginPath(); if (S.up) g.arc(sx, sy, 15, 0, 7); else { const a = S.moon, R = 13, wax = a < 0.5, e = Math.cos(2 * Math.PI * a); g.arc(sx, sy, R, -Math.PI / 2, Math.PI / 2, !wax); g.ellipse(sx, sy, Math.abs(e) * R, R, 0, Math.PI / 2, -Math.PI / 2, wax ? e > 0 : e < 0); } g.fill();
+  const puff = Math.round(S.cloud * 13); for (let i = 0; i < puff; i++) { const cw = 90 + rnd(i) * 150, cx = ((rnd(i + 9) * (W + 300) + t * (1 + S.wind * 0.25)) % (W + 300)) - 150, cy = hor * (0.12 + 0.68 * rnd(i + 20)); for (let j = 0; j < 5; j++) { const px = cx + (j - 2) * cw * 0.2, r = cw * (0.17 + 0.1 * rnd(i * 5 + j)), py = cy + (j % 2) * 5; q = g.createRadialGradient(px, py - r * 0.25, 0, px, py, r); const c = mix(S.low, S.up ? mix([255, 255, 255], [255, 190, 150], S.k) : [70, 84, 108], 0.7); q.addColorStop(0, rgb(c, 0.42)); q.addColorStop(1, rgb(c, 0)); g.fillStyle = q; g.save(); g.translate(0, py * 0.55); g.scale(1, 0.45); g.beginPath(); g.arc(px, py, r, 0, 7); g.fill(); g.restore(); } }
+  // The far shore of the bay, with marsh grass
+  if (!S.ocean) { const far = mix(S.low, [22, 40, 34], 0.72); g.fillStyle = rgb(far); g.beginPath(); g.moveTo(0, hor + 2); for (let x = 0; x <= W; x += 5) g.lineTo(x, hor - 3 - 5 * Math.abs(Math.sin(x * 0.013 + 1)) - 2.5 * rnd(x)); g.lineTo(W, hor + 2); g.fill(); }
+  // Water, back to front
+  const farC = mix(S.low, S.ocean ? [22, 74, 92] : [30, 78, 84], 0.62), nearC = mix([4, 16, 26], S.ocean ? [10, 74, 92] : [18, 70, 72], S.lit), N = 26, at = Math.round(N * 0.62), amp = p => S.swell ? (0.35 + S.swell.tex * 5) * (0.15 + 1.1 * p) : (0.5 + S.h * (S.ocean ? 5.2 : 6)) * (0.13 + 1.25 * p ** 1.5);
+  const wave = (x, i, p) => { const L = 26 + p * 210, R = S.swell ? 0.04 + S.swell.tex * 1.3 : S.rough, s = t * (0.55 + S.wind * 0.025); return amp(p) * (Math.sin(x / L * 2 + i * 1.7 + s * 1.5) + 0.45 * R * Math.sin(x / L * 4.7 - i * 2.3 + s * 2.1) + 0.22 * R * Math.sin(x / L * 11 + i + s * 3.1)); };
+  for (let i = 0; i <= N; i++) { const p = i / N, y = hor + p ** 1.6 * (H - hor) * 1.02, c = mix(farC, nearC, p ** 0.7); const A = amp(p); q = g.createLinearGradient(0, y - A * 1.5, 0, y + A + 8 + p * 26); q.addColorStop(0, rgb(mix(c, mix(S.low, [120, 205, 205], S.lit * 0.5), 0.55))); q.addColorStop(0.3, rgb(mix(c, S.low, 0.16))); q.addColorStop(1, rgb(mix(c, [2, 14, 24], 0.22))); g.fillStyle = q; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W + 7; x += 7) g.lineTo(x, y + wave(x, i, p)); g.lineTo(W + 7, H); g.fill();
+    for (let j = 0; j < 9; j++) { const sp = (6 + p * 46) * (0.6 + S.h * 0.15), gx = sx + (rnd(i * 9 + j) - 0.5) * sp * 3, on = Math.sin(t * 2.2 + j * 2 + i * 1.3); if (on > -0.1) { g.fillStyle = rgb(warm, (0.12 + 0.42 * on) * veil * (S.up ? 1 : 0.7)); const ww = 3 + p * 20 * rnd(j + i); g.beginPath(); g.ellipse(gx, y + wave(gx, i, p) + 1.5, ww, 0.6 + p * 1.5, 0, 0, 7); g.fill(); } }
+    if (S.swell ? S.swell.tex > 0.38 : S.wind > 11) if (p > 0.12) for (let j = 0; j < 2; j++) { const wx = (rnd(i * 3 + j) * (W + 80) + t * (4 + p * 10)) % (W + 80) - 40, on = Math.sin(t * 0.7 + i * 2.1 + j * 1.9); if (on > 0.35) { let cx = wx, L0 = 30 + p * 170; for (let u = -5; u <= 5; u++) { const xx = wx + u * L0 / 5; if (wave(xx, i, p) < wave(cx, i, p)) cx = xx; } g.strokeStyle = rgb(mix(c, [255, 255, 255], 0.45 + 0.5 * S.lit), (on - 0.35) * 1.1); g.lineWidth = 0.8 + p * 2.6; g.lineCap = "round"; g.beginPath(); for (let u = -4; u <= 4; u++) { const xx = cx + u * (1 + p * 5) * (0.6 + rnd(i + j)); g.lineTo(xx, y + wave(xx, i, p) + 0.8 + rnd(u + i * 7) * p * 2); } g.stroke(); } }
+    // The dock piling: the water line stays, the foot marks move with the tide. Dark wood is what the last high tide wet.
+    if (i === at - 2 && S.tide != null) S.pile = () => { const px = W * (W > 700 ? 0.42 : 0.09), pw = 24, F = S.ocean ? 17 : 26, yw = y + wave(px, i, p) + 6, topFt = S.ocean ? 7 : 4, Y = f => yw - (f - S.tide) * F, sh = c => rgb(mix([12, 18, 26], hex(c), 0.35 + 0.65 * S.lit));
+      const wood = g.createLinearGradient(px - pw / 2, 0, px + pw / 2, 0); wood.addColorStop(0, sh("#6d5641")); wood.addColorStop(0.35, sh("#b79a78")); wood.addColorStop(1, sh("#5a4634")); g.fillStyle = wood; g.fillRect(px - pw / 2, Y(topFt), pw, yw - Y(topFt) + 14); g.fillStyle = sh("#c9b08f"); g.beginPath(); g.ellipse(px, Y(topFt), pw / 2, 4, 0, 0, 7); g.fill();
+      if (S.high > S.tide) { g.fillStyle = "rgba(14,26,20,.58)"; g.fillRect(px - pw / 2, Y(S.high), pw, yw - Y(S.high) + 14); }
+      g.font = "700 12px -apple-system,sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; for (let f = 0; f < topFt; f++) if (f > S.tide + 0.2) { g.fillStyle = "#fff"; g.fillRect(px - pw / 2, Y(f) - 0.75, 6, 1.5); g.fillText(f, px + 3, Y(f)); }
+      const lab = S.tide.toFixed(1).replace(/^-0.0$/, "0.0") + " ft " + (S.rise ? "rising" : "falling"), bob = Math.sin(t * 2.4) * 2 * (S.rise ? -1 : 1); g.font = "600 13px -apple-system,sans-serif"; const lw = g.measureText(lab).width, lx = px - pw / 2 - 6; S.label = () => { g.font = "600 13px -apple-system,sans-serif"; g.textBaseline = "middle"; g.fillStyle = "rgba(4,16,27,.72)"; g.beginPath(); g.roundRect(lx, yw + 16, lw + 32, 24, 12); g.fill(); g.fillStyle = "#fff"; g.textAlign = "left"; g.fillText(lab, lx + 23, yw + 28.500); g.beginPath(); const ax = lx + 12, ay = yw + 28 + bob, u = S.rise ? -1 : 1; g.moveTo(ax - 5, ay - 2 * u); g.lineTo(ax + 5, ay - 2 * u); g.lineTo(ax, ay + 5 * u); g.fill(); }; };
+    if (i === at) { const bx = W * (W > 700 ? 0.68 : 0.62), k = Math.min(1.25, Math.max(0.85, W / 420)), yy = y + wave(bx, i, p), tl = Math.atan2(wave(bx + 50, i, p) - wave(bx - 50, i, p), 100) * 0.7;
+      if (!S.ocean) { g.fillStyle = "rgba(2,10,16,.32)"; g.beginPath(); g.ellipse(bx, yy + 12, 84 * k, 7 * k, tl, 0, 7); g.fill(); boat(bx, yy, tl, k, S.rod); S.hull = [bx, yy + 9, tl, k]; } }
+    if (i === at + 1 && !S.ocean && S.hull) { const [bx, by, tl, k] = S.hull; g.save(); g.translate(bx, by); g.rotate(tl); g.scale(k, 1); q = g.createLinearGradient(0, 0, 0, 26); q.addColorStop(0, rgb(mix([10, 20, 28], [205, 216, 222], 0.3 + 0.6 * S.lit), 0.42)); q.addColorStop(1, rgb([200, 212, 220], 0)); g.fillStyle = q; g.beginPath(); g.moveTo(-72, 0); g.lineTo(48, 0); for (let u = 12; u >= 0; u--) g.lineTo(-72 + u * 11 + 5 * Math.sin(t * 2 + u), 18 + 7 * Math.sin(u * 1.9 + t * 1.6)); g.fill(); g.strokeStyle = rgb([255, 255, 255], 0.25 + 0.35 * S.lit); g.lineWidth = 1.6; g.beginPath(); for (let u = -76; u <= 54; u += 5) g.lineTo(u, 0.8 * Math.sin(u * 0.3 + t * 3)); g.stroke(); g.restore(); } }
+  if (S.swell) swells(W, H, hor, t, sx, warm, veil);
+  if (S.surf) breaker(W, H, t); S.pile?.(); S.pile = null; S.label?.(); S.label = null;
+  // Fishing from the beach: sand and a rod in its spike
+  if (S.ocean && S.rod) { const sd = c => rgb(mix([18, 22, 30], hex(c), 0.3 + 0.7 * S.lit)); q = g.createLinearGradient(0, H * 0.84, 0, H); q.addColorStop(0, sd("#b79a6b")); q.addColorStop(1, sd("#dcc394")); g.fillStyle = q; g.beginPath(); g.moveTo(0, H); g.lineTo(0, H * 0.9); g.quadraticCurveTo(W * 0.5, H * 0.95 + 3 * Math.sin(t * 0.8), W, H * 0.82); g.lineTo(W, H); g.fill(); g.strokeStyle = rgb([255, 255, 255], 0.35 + 0.4 * S.lit); g.lineWidth = 3; g.beginPath(); g.moveTo(0, H * 0.9); g.quadraticCurveTo(W * 0.5, H * 0.95 + 3 * Math.sin(t * 0.8), W, H * 0.82); g.stroke();
+    const rx = W * 0.82, ry = H * 0.93; g.strokeStyle = sd("#e8ecee"); g.lineWidth = 6; g.beginPath(); g.moveTo(rx, ry); g.lineTo(rx - 5, ry - 34); g.stroke(); g.strokeStyle = sd("#2b2f36"); g.lineWidth = 3; g.beginPath(); g.moveTo(rx - 4, ry - 26); g.quadraticCurveTo(rx - 20, ry - 120, rx - 52, ry - 172); g.stroke(); g.fillStyle = sd("#8b959c"); g.beginPath(); g.arc(rx - 14, ry - 56, 6, 0, 7); g.fill(); g.strokeStyle = rgb([255, 255, 255], 0.45); g.lineWidth = 0.8; g.beginPath(); g.moveTo(rx - 52, ry - 172); g.quadraticCurveTo(W * 0.5, hor + 20, W * 0.34, hor + 46); g.stroke(); }
+  if (S.rain >= 0.1) { g.strokeStyle = g.fillStyle = "rgba(255,255,255,.45)"; g.lineWidth = 1; for (let i = 0; i < 90; i++) { const v = S.snow ? 40 : 420, y = (rnd(i) * H + t * v * (0.7 + rnd(i + 5) * 0.6)) % H, x = (rnd(i + 50) * W + (S.snow ? 14 * Math.sin(t + i) : -y * 0.12) + W) % W; if (S.snow) { g.beginPath(); g.arc(x, y, 1.7, 0, 7); g.fill(); } else { g.beginPath(); g.moveTo(x, y); g.lineTo(x - 2, y + 12); g.stroke(); } } }
+}
+const fit = () => { const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1); size = [r.width, r.height]; cv.width = r.width * dpr; cv.height = r.height * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); if (S) paint(4000); };
+let last = 0; const loop = ms => { if (!document.hidden && scrollY < size[1] && ms - last > 32) { last = ms; paint(ms); } requestAnimationFrame(loop); };
+let wide = innerWidth; addEventListener("resize", () => { fit(); if (innerWidth !== wide) { wide = innerWidth; tideDraw(); } });
+ctx.state.d = fill(ctx.state.d); load(); draw(); fit(); if (!still) requestAnimationFrame(loop);
+setInterval(() => { if (document.hidden) return; const day = today(); ctx.now = Date.now(); if (today() !== day) { st.day = Math.max(0, st.day - 1); draw(); } else if (isNow()) draw(true); if (ctx.now - (ctx.state.d?.at ?? 0) > 30 * MIN) load(); }, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - (ctx.state.d?.at ?? 0) > 10 * MIN) load(); });
+
+}
+</script></body></html>
