@@ -1,0 +1,23 @@
+name: Alerts
+on:
+  schedule:
+    - cron: "11,26,41,56 * * * *"
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: alerts
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache@v5
+        with:
+          path: sent.json
+          key: sent-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: sent-
+      - run: node alerts.js
+        env:
+          ONESIGNAL_KEY: ${{ secrets.ONESIGNAL_KEY }}
