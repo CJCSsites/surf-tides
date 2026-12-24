@@ -355,7 +355,7 @@ const nowList = () => { const d = ctx.state.d, now = ctx.now, ws = warns(), rows
   return `<h2 style="margin-top:4px">Happening now</h2>${stale ? '<p class="small" style="color:var(--ok)">The warning list couldn\'t be checked just now, so one may be missing.</p>' : ws.length ? "" : '<p class="Good"><b>No weather warnings right now</b></p>'}<div class="rows">${rows.map(r => `<div style="align-items:flex-start"><span style="flex:1"><b style="text-align:left">${esc(r[0])}</b><br><span class="small dim">${esc(r[1])}</span></span><b class="${r[2]} small" style="flex:none">${esc(r[3])}</b></div>`).join("")}</div>${stale ? "" : `<p class="dim small">Warnings checked ${when(d.warnAt)}.</p>`}`; };
 let OS = null, ready = false, broken = false, panel = false, local = false;   // local: no App ID yet, so the open page sends them itself
 const allowed = () => "Notification" in window && Notification.permission === "granted";
-const isOn = () => (working ? false : local ? read("localOn", false) && allowed() : !!OS?.User.PushSubscription.optedIn), wants = k => read("alerts", {})[k] !== false;
+const isOn = () => (working || (!local && read("pending", false)) ? false : local ? read("localOn", false) && allowed() : !!OS?.User.PushSubscription.optedIn), wants = k => read("alerts", {})[k] !== false;
 async function alertsInit() { if (framed || !location.protocol.startsWith("http")) return; let id = ""; try { id = (await get("alerts-id.txt", "text")).trim(); } catch {} if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) { local = ready = true; strip(); tell(); return; }
   ready = true; strip(); if (phoneApple && !standalone) return;   // a tab on an iPhone can't ask
   const dir = location.pathname.replace(/[^/]*$/, ""); window.OneSignalDeferred = window.OneSignalDeferred || [];
@@ -366,15 +366,24 @@ const pop = async (title, body, tag) => { const o = { body, tag, icon: "icon-192
 let telling = false; const tell = async () => { if (!local || !isOn() || telling) return; telling = true; try { for (const n of notices()) if (wants(n.kind) && await pop(n.title, n.body, n.keys[0])) { const x = read("sent", {}); for (const k of n.keys) x[k] = ctx.now; keep("sent", Object.fromEntries(Object.entries(x).filter(e => ctx.now - e[1] < 10 * DAY))); } } finally { telling = false; } };
 const accept = async () => { if (local) { try { if (await Notification.requestPermission() === "granted") { keep("localOn", true); keep("asked", true); strip(); await pop("Notifications are on", "We'll tell you about warnings and good days at LBI.", "hello"); tell(); } } catch { broken = true; } return strip(); }
   // Ask in the same instant as the tap: iPhones drop the question if anything runs first. OneSignal signs the device up after that.
+  if (allowed() && OS) return finish();
   let answer; try { answer = Notification.requestPermission(); } catch { trouble = "This phone didn't let the site ask."; return strip(); }
   answer = await answer; if (answer !== "granted") { trouble = answer === "denied" ? "" : "The question didn't get an answer. Tap Accept again, then Allow."; return strip(); }
   keep("pending", true); trouble = ""; working = true; strip(); if (OS) finish(); };
 let trouble = "", working = false;
-const finish = async () => { working = true; strip(); const limit = new Promise((_, no) => setTimeout(() => no(Error("slow")), 25000));
-  try { await Promise.race([(async () => { await OS.Notifications.requestPermission(); await OS.User.PushSubscription.optIn(); for (let i = 0; i < 40 && !OS.User.PushSubscription.id; i++) await new Promise(r => setTimeout(r, 500)); if (!OS.User.PushSubscription.id) throw Error("no id"); })(), limit]);
-    tagAll(); keep("asked", true); keep("pending", false); keep("localOn", false); trouble = ""; }
-  catch (e) { trouble = "You said yes, but signing up didn't finish. Check your internet, close this app all the way and open it again."; }
-  working = false; strip(); };
+// OneSignal only writes its problems to the console, so keep the last few to show if a sign-up fails.
+const notes = []; for (const k of ["error", "warn"]) { const was = console[k]?.bind(console); console[k] = (...a) => { try { notes.push(a.map(x => x?.message ?? x?.name ?? (typeof x === "string" ? x : JSON.stringify(x))).join(" ").slice(0, 140)); if (notes.length > 6) notes.shift(); } catch {} was?.(...a); }; }
+const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(Error("took too long")), ms))]);
+const pushMade = async () => { try { const r = await within(navigator.serviceWorker.getRegistration(), 3000); return !!(await within(r?.pushManager?.getSubscription() ?? Promise.resolve(null), 3000)); } catch { return false; } };
+// Signed up means: this phone has a push address and OneSignal has it. Its ID can come late, so it isn't needed.
+const finish = async () => { if (finishing) return; finishing = working = true; strip(); const S = OS.User.PushSubscription; let step = "start", made = false;
+  const go = async (name, f, ms) => { step = name; try { await within(Promise.resolve().then(f), ms); } catch (e) { notes.push(name + ": " + (e?.message ?? e)); } };
+  await go("permission", () => OS.Notifications.requestPermission(), 20000); if (!S.optedIn) await go("opt in", () => S.optIn(), 10000);
+  for (let i = 0; i < 20 && !made; i++) { made = S.optedIn && !!(S.id || S.token) && await pushMade(); if (!made) await new Promise(r => setTimeout(r, 500)); }
+  if (made) { try { tagAll(); } catch {} keep("asked", true); keep("pending", false); keep("localOn", false); trouble = ""; }
+  else trouble = "You said yes, but signing up didn't finish. Send Claude a picture of this: [" + [Notification.permission, "in " + S.optedIn, "id " + !!S.id, "token " + !!S.token, "push " + await pushMade(), "sw " + !!navigator.serviceWorker?.controller, standalone ? "app" : "tab", ...notes.slice(-4)].join(" | ") + "]";
+  finishing = working = false; strip(); };
+let finishing = false;
 const strip = () => { const ws = warns(), on = isOn(), first = ready && !on && !panel && !read("asked", false), denied = "Notification" in window && Notification.permission === "denied";
   $("bell").style.display = ""; $("bellnum").textContent = ws.length || ""; const y = $("ask").firstChild?.scrollTop ?? 0; $("bell").classList.toggle("on", on); $("belltext").textContent = on ? "Alerts on" : "Alerts"; $("bell").setAttribute("aria-label", "Alerts, " + (ws.length ? ws.length + " active" : "none active") + (on ? ", notifications on" : ""));
   $("alerts").innerHTML = ws.length ? `<div class="card bad"><b>${ws.length > 1 ? ws.length + " weather warnings" : "Weather warning"}</b><div class="rows">${ws.map(w => `<div><span>${esc(w.ev)}</span><b class="small">${warnSpan(w)}</b></div>`).join("")}</div>${ws.some(w => sea(w.ev)) ? '<p style="margin-top:6px">Stay off the water while these last, even if a score looks good.</p>' : ""}</div>` : "";
@@ -401,7 +410,7 @@ let marOpen = false;
 const marine = () => { const m = ctx.state.d?.marine, el = $("marine"); if (!m || ctx.now - m.t > DAY) { el.innerHTML = ""; return; } const best = m.rows.reduce((a, b) => (b.top + b.big * 3 < a.top + a.big * 3 ? b : a)), bw = seaWord(best), bad = []; for (const r of m.rows) { if (seaWord(r)[1] !== "Skip") break; bad.push(r); }
   const long = n => n.replace(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b/g, x => ({ Mon: "Monday", Tue: "Tuesday", Wed: "Wednesday", Thu: "Thursday", Fri: "Friday", Sat: "Saturday", Sun: "Sunday" })[x]), wind = r => (r.dir ? r.dir + " " : "") + (r.lo === r.hi ? "about " + r.hi : r.lo + "–" + r.hi) + " mph" + (r.gust ? ", gusts " + r.gust : ""), short = (bad.length === m.rows.length ? "Too rough for small boats all week." : bad.length ? "Too rough for small boats through " + long(bad[bad.length - 1].name).replace(/^(Tonight|Today|This|Rest)/, x => x.toLowerCase()) + "." : "Now: " + seaWord(m.rows[0])[0].toLowerCase() + ".") + (bw[1] === "Skip" ? "" : " Calmest: " + long(best.name) + (bw[0] === "Choppy" ? ", still a little choppy." : "."));
   el.innerHTML = `<details class="card" ${marOpen ? "open" : ""}><summary><span><b>Marine forecast</b><br><span class="small">${esc(short)}</span></span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>${m.heads.map(h => `<p class="Skip"><b>${esc(h)}</b></p>`).join("")}<div class="rows">${m.rows.map(r => `<div style="align-items:flex-start"><span style="flex:1"><b style="text-align:left">${esc(long(r.name))}</b><br><span class="small">Wind ${esc(wind(r))}${r.seas ? "<br>Waves " + (r.seas[0] === r.seas[1] ? r.seas[0] : r.seas[0] + "–" + r.seas[1]) + " ft" : ""}${r.sky ? `<br><span class="dim">${esc(r.sky)}</span>` : ""}</span></span><b class="${seaWord(r)[1]}" style="flex:none">${seaWord(r)[0]}</b></div>`).join("")}</div>${m.big ? `<p style="margin-top:12px"><b>What's going on</b></p><p class="small">${esc(m.big)}</p>` : ""}<p class="dim small" style="margin-top:12px">For the ocean from Manasquan Inlet to Little Egg Inlet, out to 20 miles. From the National Weather Service, ${esc(when(m.t))}. The bay is usually calmer.</p></details>`;
-  el.firstChild.addEventListener("toggle", e => { marOpen = e.target.open; }); };
+  el.firstChild?.addEventListener("toggle", e => { marOpen = e.target.open; }); };
 
 // ---------- The picked time, and the score of each tab at any time
 const today = () => dayOf(ctx.now, TZ), picked = () => today() + st.day;
