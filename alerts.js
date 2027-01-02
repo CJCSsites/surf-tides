@@ -245,12 +245,15 @@ const gridWind = (p, d) => { const run = (k, f) => { const v = p[k]?.values ?? [
     return { t0, v: Array.from(out, x => x ?? null) }; };
   const mph = x => x * 0.621371, fw = { s: run("windSpeed", mph), g: run("windGust", mph), d: run("windDirection", x => x), t: run("temperature", x => x * 1.8 + 32), c: run("skyCover", x => x) };
   if (at(fw.s, ctx.now) == null) throw Error("empty"); d.fw = fw; d.windAt = ctx.now; d.wind = { s: at(fw.s, ctx.now), g: at(fw.g, ctx.now), dir: near(fw.d, ctx.now), t: ctx.now }; d.air = at(fw.t, ctx.now); };
+let tries = 0;
 async function load() {
   if (st.busy) return; const P = PL, gen = st.gen; st.busy = true; ctx.now = Date.now(); say("");
   const today = dayOf(ctx.now, TZ), span = "&begin_date=" + ymd(today - 1) + "&end_date=" + ymd(today + 7), old = ctx.state.d ?? {}, d = { reads: [], ...old, key: P.la + "," + P.lo }, failed = [];
-  const job = (name, p, use) => p.then(use).catch(() => failed.push(name));
+  let soon = 0; const early = () => { if (typeof NODE !== "undefined" || old.at || soon || gen !== st.gen) return; soon = setTimeout(() => { soon = 0; if (gen === st.gen && st.busy) { ctx.state.d = fill({ ...d }); draw(); strip(); } }, 150); };   // the first time at a place, show each part as it comes
+  const job = (name, p, use) => p.then(use).then(early).catch(() => failed.push(name));
   // Some of NOAA's stations have no predictions any more, so the next nearest ones stand by.
-  const tide = async (p, id) => { for (const x of P.home ? [[id]] : p.ids) try { const j = await get(TIDES + x[0] + span); tideList(j); if (x[1]) { p.name = x[1]; p.mi = x[2]; } return j; } catch (e) { if (x === (P.home ? null : p.ids[p.ids.length - 1]) || P.home) throw e; } };
+  const tide = async (p, id) => { if (P.home) return get(TIDES + id + span);
+    const x = await Promise.any(p.ids.map(async (x, i) => { if (i) await new Promise(f => setTimeout(f, i * 5000)); if (got.has(p)) throw Error(); const j = await get(TIDES + x[0] + span); tideList(j); got.add(p); return { x, j }; })); if (x.x[1]) { p.name = x.x[1]; p.mi = x.x[2]; } return x.j; }, got = new Set();
   const windUrl = P.home ? WIND : WIND.replace(/latitude=[^&]+&longitude=[^&]+/, "latitude=" + P.la + "&longitude=" + P.lo) + "&timezone=" + encodeURIComponent(P.tz), seaUrl = P.home ? MARINE : MARINE.replace(/latitude=[^&]+&longitude=[^&]+/, "latitude=" + P.q[0] + "&longitude=" + P.q[1]).replace("hourly=", "hourly=sea_surface_temperature,");
   await Promise.all([
     P.ocean && job("ocean tides", tide(P.ocean, STATION), j => { d.tides = tideList(j); d.oturns = d.tides.map(p => ({ t: p.t })); }),
@@ -274,6 +277,7 @@ async function load() {
       .filter(r => r.t && r.sh != null && ctx.now - r.t < 2 * DAY).sort((a, b) => b.t - a.t).slice(0, 100).map(r => ({ ...r, sh: r.sh * M2FT, wh: r.wh == null ? null : r.wh * M2FT, h: r.h == null ? null : r.h * M2FT })); }).catch(() => { d.reads = (d.reads ?? []).filter(r => ctx.now - r.t < 6 * HOUR); }),
   ]);
   if (gen !== st.gen) return;   // another place was picked meanwhile
+  if (typeof NODE === "undefined" && failed.some(x => /tides/.test(x)) && tries < 4) { tries++; setTimeout(() => { if (gen === st.gen) load(); }, 20000 * tries); } else if (!failed.some(x => /tides/.test(x))) tries = 0;
   st.failed = failed; st.busy = false;
   if (!failed.length) d.at = ctx.now; if (failed.length < 7) { keep(P.home ? "data" : "data2", d); if (!P.home) keep("place", P); } ctx.state.d = fill(d);
   const old2 = live() && failed.includes("wind and weather");
@@ -722,7 +726,7 @@ function hero() {
   const sr = sunOf(d, T), sunIcon = up => `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffd166" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17a5 5 0 0 1 10 0M2 17h2M20 17h2M4.6 9.6 6 11M19.400 9.600 18 11M3 21h18M12 8V2${up ? "M9 5l3-3 3 3" : "M9 5l3 3 3-3"}"/></svg>`;
   $("sunbar").hidden = !sr; if (sr) $("sunbar").innerHTML = `<span>${sunIcon(true)}Sunrise <b>${clock(sr[0], ctx)}</b></span><span>${sunIcon(false)}Sunset <b>${clock(sr[1], ctx)}</b></span>`;
   if (!live() && st.tab !== "plan") { const k = oceanSide() ? "ocean" : "bay", all = tidesOf(d, k), h = lvl(all, T), nx = all.find(p => p.t > T); if (h != null) { $("hero").innerHTML = `<b>${h.toFixed(1).replace(/^-0.0$/, "0.0").replace("-", "−")} ft tide</b><p>${NAMES[k]}, ${nx?.k > 0 ? "rising to high" : "falling to low"} at ${nx ? clock(nx.t, ctx) : "–"}</p><p>${wet(d) != null ? "Water " + deg(wet(d), ctx) : st.busy ? "Loading wind and waves" : "Wind and waves not loaded"}</p>`; return; } }
-  if (st.tab === "ocean") { big = sw ? tot(sw).toFixed(1) + " ft waves" : "No wave data"; line = "Boards"; } else if (st.tab === "bay") { big = c == null ? "No wind data" : c < FLAT ? "Flat bay" : c.toFixed(1) + " ft chop"; line = boatIs() ? esc(boatName(boatIs())) : "Boating"; }
+  if (st.tab === "ocean") { big = sw ? tot(sw).toFixed(1) + " ft waves" : "No wave data"; line = "Boards"; } else if (st.tab === "bay") { big = c == null ? (st.busy ? "Loading…" : "No wind data") : c < FLAT ? "Flat bay" : c.toFixed(1) + " ft chop"; line = boatIs() ? esc(boatName(boatIs())) : "Boating"; }
   else if (st.tab === "boat") { const q = boatSafe(T, act(ctx, "cruise", T)); big = !q ? "No forecast" : q.n <= 2 ? "Stay in" : q.n <= 6 ? "Take it easy" : "Go boating"; line = ACTS[st.act]; } else if (st.tab === "fish") { big = r ? r.word + (["Great", "Good", "Fair", "Slow"].includes(r.word) ? st.spot === "crab" ? " crabbing" : " fishing" : "") : "No forecast"; line = "Score"; } else { big = "Plan your day"; line = PLANS[st.plan][0]; }
   const lk = st.tab === "ocean" ? surfLook(T) : null;
   $("hero").innerHTML = `<b>${esc(big)}</b><p>${lk && r && r.word !== "Dark" ? `<span class="${level(r)}">${esc(outNow(T) + lk.label)}</span></p><p>Size <b style="display:inline;font-size:inherit">${lk.size}/10</b> · Smooth <b style="display:inline;font-size:inherit">${lk.smooth}/10</b>` : line + " " + tag(r)}</p><p>${w ? "Wind " + esc(windStr(w, ctx)) + " · " : ""}Water ${deg(wet(d), ctx)}</p>`;
@@ -777,7 +781,7 @@ const lookUp = async raw => { const n = ++askN, low = raw.toLowerCase().replace(
 const nearMe = () => { if (!navigator.geolocation) return hits([], "This device can't share its location. Type a town instead."); hits([], "Finding you…"); const n = ++askN;
   navigator.geolocation.getCurrentPosition(p => { if (n !== askN) return; const q = placeAt(p.coords.latitude, p.coords.longitude); if (q) setPlace(q); else hits([], "You're too far from the coast for tides. Type a beach town instead."); }, e => { if (n === askN && $("hits")) hits([], e.code === 1 ? "Location is blocked. Allow it in your phone's settings, or type a town." : "Couldn't find you. Type a town instead."); }, { timeout: 12000, maximumAge: 300000 }); };
 const setPlace = p => { const old = PL; PL = p.home ? HOME : p; TZ = PL.tz; keep("place", PL.home ? { home: true } : PL); choosing = false; const same = q => q.la === PL.la && q.lo === PL.lo; keep("recent", [PL, old, ...read("recent", [])].filter((q, i, a) => !q.home && a.findIndex(z => z.la === q.la && z.lo === q.lo) === i).slice(0, 4));
-  st.gen++; st.busy = false; Object.assign(st, { day: 0, mins: null, open: -1 }); ctx.now = Date.now(); ctx.state.d = PL.home ? fill(read("data", {}) ?? {}) : fill({}); closeFind(); fitTabs(); $("alerts").innerHTML = ""; draw(); strip(); marine(); scrollTo(0, 0); toast("Now showing " + PL.name); load(); };
+  st.gen++; tries = 0; st.busy = false; Object.assign(st, { day: 0, mins: null, open: -1 }); ctx.now = Date.now(); ctx.state.d = PL.home ? fill(read("data", {}) ?? {}) : fill({}); closeFind(); fitTabs(); $("alerts").innerHTML = ""; load(); draw(); strip(); marine(); scrollTo(0, 0); toast("Now showing " + PL.name); };
 
 
 // ---------- The sender. This replaces the page's own drawing.
